@@ -130,12 +130,15 @@ export default function SettingsPage() {
   return (
     <>
       <style>{`
-        .st-page { min-height: 100dvh; width: 100%; flex: 1; background: #000; color: #fff; padding-bottom: 24px; box-sizing: border-box; }
-        .st-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #000; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        /* SAMA PERSIS KAYAK app/page + CONTOH */
+        .st-page { display: flex; flex-direction: column; width: 100%; height: 100dvh; min-height: 0; background: #000; color: #fff; overflow: hidden; box-sizing: border-box; }
+        /* HEADER - flex-none, BUKAN sticky LAGI, DIEM PATEN */
+        .st-header { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #000; border-bottom: 1px solid rgba(255,255,255,0.1); z-index: 10; }
         .st-back { width: 40px; height: 40px; border: none; border-radius: 999px; background: transparent; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .st-back:hover { background: #1a1a1a; }
         .st-title { flex: 1; font-size: 18px; font-weight: 700; }
-        .st-wrap { padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box; }
+        /* INI DOANG YANG KE-SCROLL - TULANG DALAM */
+        .st-wrap { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; padding-bottom: 24px; width: 100%; max-width: 100%; box-sizing: border-box; }
         .st-auth-test { border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 12px; background: #111; width: 100%; box-sizing: border-box; }
         .st-auth-test-title { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #888; margin-bottom: 10px; }
         .st-auth-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -150,6 +153,10 @@ export default function SettingsPage() {
         .st-auth-fail { color: #ff5555; font-weight: 700; }
         .st-btn { border: 1px solid rgba(255,255,255,0.2); background: #1a1a1a; color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer; width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
         .st-btn-danger { background: #ec1313; color: #fff; border-color: #ec1313; }
+        @media (max-width: 768px) {
+          /* REM BUAT BOTTOMNAV, SAMA KAYAK app/page: pb-20 */
+          .st-wrap { padding-bottom: 80px; }
+        }
       `}</style>
 
       <div className="st-page">
