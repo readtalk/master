@@ -9,7 +9,7 @@ import {
 } from '@phosphor-icons/react'
 import { Sidebar, MobileSidebar } from '@/components/Sidebar'
 import type { Phase } from '@/components/lib/chat-types'
-import { highlightCode } from '@/components/CodeHighlight'
+import { Markdown } from '@/components/CodeHighlight'
 import '@/app/styles.css'
 
 export default function Page() {
@@ -223,14 +223,14 @@ function Home() {
                 ) : (
                   <div key={i} className="sk-ai">
                     <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">Anna Laura AI</div></div>
-                    <p style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{m.content}</p>
+                    <Markdown text={m.content} />
                   </div>
                 ))}
                 {streamingText && (
                   <div className="sk-ai">
                     <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">AL</div></div>
                     <div className="sk-status">{phase !== 'done' && <span className="sk-dot" />}<span>{phaseLabel}</span>{deepThink && <span>• LauraThink on</span>}{searchEnabled && <span>• Search on</span>}</div>
-                    <p style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{streamingText}</p>
+                    <Markdown text={streamingText} />
                     {phase === 'streaming' && <span className="sk-cursor" />}
                   </div>
                 )}
