@@ -22,15 +22,20 @@ export default function Home() {
   return (
     <>
       <style>{`
+        /* TULANG LUAR - JANGAN DIUBAH, INI TULANG SIDEBAR */
         .pg-shell { display: flex; width: 100%; height: 100dvh; background: #000; color: #fff; overflow: hidden; }
-        .pg-main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; overflow-y: auto; }
+
+        /* TULANG DALAM - MENIRU CONTOH */
+        .pg-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
         .pg-topbar { display: none; }
-        .pg-list { padding: 16px 12px; flex: 1; }
+        /* INI DOANG YANG KE-SCROLL, SAMA KAYAK CONTOH */
+        .pg-list { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; padding-bottom: 20px; }
         .pg-section { padding: 2px 10px 8px; font-size: 12px; color: #888; }
         .pg-fab { display: none; }
         .pg-dotthree { display: none; }
         @media (max-width: 768px) {
-          .pg-topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 0; position: sticky; top: 0; background: #000; z-index: 10; }
+          /* HEADER JADI flex-none, BUKAN sticky LAGI - PERSIS CONTOH */
+          .pg-topbar { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 12px 12px 8px; background: #000; z-index: 10; }
           .pg-dotthree { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
           .pg-fab {
             display: flex; align-items: center; justify-content: center;
@@ -39,7 +44,8 @@ export default function Home() {
             background: radial-gradient(circle at 30% 25%, #BFE9FF 0%, #00C6FF 28%, #4248C7 62%, #15166F 100%);
             box-shadow: 0 8px 24px rgba(0,198,255,0.45), inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -6px 12px rgba(21,22,111,0.6);
           }
-          .pg-main { padding-bottom: 64px; }
+          /* REM BUAT BOTTOMNAV, SAMA KAYAK pb-20 DI CONTOH */
+          .pg-list { padding-bottom: 80px; }
         }
       `}</style>
 
@@ -75,8 +81,6 @@ export default function Home() {
               />
             ))}
           </div>
-
-          {/* HAPUS pg-center READTalk DI SINI - ITU YANG BIKIN DOBEL + SCROLL NGACO */}
 
           <button className="pg-fab" aria-label="Anna Laura AI" onClick={handleNewChat}>
             <Brain size={28} weight="fill" />
