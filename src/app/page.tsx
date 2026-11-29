@@ -17,6 +17,12 @@ export default function Home() {
     const id = String(Date.now())
     setSessions((s) => [{ id, title: 'Chat baru' }, ...s])
     setActiveId(id)
+    router.push(`/chat/ai?id=${id}&from=muda&new=1`)
+  }
+
+  const handleSelect = (id: string) => {
+    setActiveId(id)
+    router.push(`/chat/ai?id=${id}&from=muda`)
   }
 
   const goSettings = () => {
@@ -58,7 +64,7 @@ export default function Home() {
           <Sidebar
             sessions={sessions}
             activeId={activeId}
-            onSelect={setActiveId}
+            onSelect={handleSelect}
             onNewChat={handleNewChat}
             onCollapse={() => setCollapsed(true)}
             onOpenSettings={goSettings}
@@ -92,7 +98,7 @@ export default function Home() {
                 key={s.id}
                 session={s}
                 active={s.id === activeId}
-                onSelect={() => setActiveId(s.id)}
+                onSelect={() => handleSelect(s.id)}
                 onDelete={() => setSessions((prev) => prev.filter((x) => x.id !== s.id))}
               />
             ))}
