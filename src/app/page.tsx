@@ -22,27 +22,24 @@ export default function Home() {
   return (
     <>
       <style>{`
-        .pg-shell { display: flex; width: 100%; height: 100dvh; background: #000; color: #fff; }
-        .pg-main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+        .pg-shell { display: flex; width: 100%; height: 100dvh; background: #000; color: #fff; overflow: hidden; }
+        .pg-main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; overflow-y: auto; }
         .pg-topbar { display: none; }
-        .pg-list { padding: 16px 12px; }
+        .pg-list { padding: 16px 12px; flex: 1; }
         .pg-section { padding: 2px 10px 8px; font-size: 12px; color: #888; }
-        .pg-center { flex: 1; display: flex; align-items: center; justify-content: center; }
         .pg-fab { display: none; }
         .pg-dotthree { display: none; }
         @media (max-width: 768px) {
-          /* Smartphone: navrail hilang, yang jalan FAB + DotsThree di Page */
-          .pg-topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 0; }
+          .pg-topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 0; position: sticky; top: 0; background: #000; z-index: 10; }
           .pg-dotthree { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
           .pg-fab {
             display: flex; align-items: center; justify-content: center;
             position: fixed; right: 16px; bottom: 80px; z-index: 55;
             width: 56px; height: 56px; border-radius: 999px; border: none; cursor: pointer; color: #fff;
-            /* CUMA INI YANG GUE UBAH: putih -> biru 3D */
             background: radial-gradient(circle at 30% 25%, #BFE9FF 0%, #00C6FF 28%, #4248C7 62%, #15166F 100%);
             box-shadow: 0 8px 24px rgba(0,198,255,0.45), inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -6px 12px rgba(21,22,111,0.6);
           }
-          .pg-main { padding-bottom: 64px; } /* ruang buat navbar kosong */
+          .pg-main { padding-bottom: 64px; }
         }
       `}</style>
 
@@ -51,8 +48,6 @@ export default function Home() {
           <Sidebar
             sessions={sessions}
             activeId={activeId}
-            // Nanti isi dari Auth.tsx, bukan dari token di Sidebar
-            // user={auth.user}
             onSelect={setActiveId}
             onNewChat={handleNewChat}
             onCollapse={() => setCollapsed(true)}
@@ -61,7 +56,6 @@ export default function Home() {
         )}
 
         <div className="pg-main">
-          {/* SMARTPHONE ONLY: DotsThree Settings pojok kanan atas */}
           <div className="pg-topbar">
             <div style={{ fontSize: 18, fontWeight: 700 }}>READTalk</div>
             <button className="pg-dotthree" aria-label="Settings" onClick={() => setShowSettings(true)}>
@@ -69,8 +63,6 @@ export default function Home() {
             </button>
           </div>
 
-          {/* LIST OBROLAN DUMMY - pindah dari Sidebar ke Page */}
-          {/* Nanti isinya obrolan Anna Laura AI */}
           <div className="pg-list">
             <div className="pg-section">Today</div>
             {sessions.map((s) => (
@@ -84,19 +76,8 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="pg-center">
-            {collapsed && (
-              <button
-                onClick={() => setCollapsed(false)}
-                style={{ position: 'absolute', top: 16, left: 16, background: '#1a1a1a', color: '#fff', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 999, padding: '8px 14px', cursor: 'pointer' }}
-              >
-                Buka
-              </button>
-            )}
-            <div style={{ fontSize: 20, fontWeight: 600 }}>READTalk</div>
-          </div>
+          {/* HAPUS pg-center READTalk DI SINI - ITU YANG BIKIN DOBEL + SCROLL NGACO */}
 
-          {/* SMARTPHONE ONLY: FAB BRAIN BIRU 3D */}
           <button className="pg-fab" aria-label="Anna Laura AI" onClick={handleNewChat}>
             <Brain size={28} weight="fill" />
           </button>
