@@ -1,16 +1,15 @@
-//
 'use client'
 
-import { useState, useRef, useEffect, Suspense } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ArrowUp, Atom, Globe, Microphone, Paperclip } from '@phosphor-icons/react'
+import { ArrowUp, Atom, Copy, Globe, Microphone, Paperclip } from '@phosphor-icons/react'
 
 type Message = { role: string; content: string }
 
-function ChatContent() {
+export default function AIChatPage() {
   const searchParams = useSearchParams()
   const sessionId = searchParams.get('session') || 'default'
-
+  
   const [messages, setMessages] = useState<Message[]>([])
   const [inputValue, setInputValue] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
@@ -152,13 +151,5 @@ function ChatContent() {
         </div>
       </div>
     </div>
-  )
-}
-
-export default function AIChatPage() {
-  return (
-    <Suspense fallback={<div style={{ display: 'flex', height: '100dvh', background: '#000', color: '#fff', alignItems: 'center', justifyContent: 'center' }}>Loading...</div>}>
-      <ChatContent />
-    </Suspense>
   )
 }
