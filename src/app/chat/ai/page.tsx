@@ -7,12 +7,13 @@ import {
   MagnifyingGlass, Microphone, Paperclip, PlusCircle, ShareNetwork,
   SpeakerHigh, ThumbsDown, ThumbsUp,
 } from '@phosphor-icons/react'
-import { Sidebar, MobileSidebar } from '../components/Sidebar'
-import { DUMMY_AI_CODE, DUMMY_AI_INTRO, DUMMY_AI_OUTRO, DUMMY_USER_MESSAGE, type Phase } from '../components/lib/chat-types'
-import { highlightCode } from '../components/CodeHighlight'
-import './styles.css'
+// POSISI app/page -> @/components, bukan ../components
+import { Sidebar, MobileSidebar } from '@/components/Sidebar'
+import { DUMMY_AI_CODE, DUMMY_AI_INTRO, DUMMY_AI_OUTRO, DUMMY_USER_MESSAGE, type Phase } from '@/components/lib/chat-types'
+import { highlightCode } from '@/components/CodeHighlight'
+import '@/app/styles.css'
 
-// BUJUK 1: bungkus biar useSearchParams gak bikin build gagal
+// BUJUK: bungkus biar useSearchParams gak bikin build gagal
 export default function Page() {
   return (
     <Suspense>
@@ -22,7 +23,7 @@ export default function Page() {
 }
 
 function Home() {
-  // BUJUK 2: dengerin tamu dari istri muda
+  // BUJUK: dengerin tamu dari istri muda
   const searchParams = useSearchParams()
   const incomingId = searchParams.get('id')
   const isFromMuda = searchParams.get('from') === 'muda'
@@ -86,7 +87,7 @@ function Home() {
 
   const showToastMessage = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2200) }
 
-  // BUJUK 3: sambut tamu, jangan kaget. Gak ngubah Sidebar / streaming / highlightCode
+  // BUJUK: sambut tamu dari istri muda
   useEffect(() => {
     if (!incomingId) return
     setActiveId(incomingId)
