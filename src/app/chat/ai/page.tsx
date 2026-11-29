@@ -8,7 +8,7 @@ import {
   SpeakerHigh, Sun, ThumbsDown, ThumbsUp,
 } from '@phosphor-icons/react'
 import { Sidebar, MobileSidebar } from '@/components/Sidebar'
-import { DUMMY_AI_CODE, DUMMY_AI_INTRO, DUMMY_AI_OUTRO, DUMMY_USER_MESSAGE, type Phase } from '@/components/lib/chat-types'
+import type { Phase } from '@/components/lib/chat-types'
 import { highlightCode } from '@/components/CodeHighlight'
 import '@/app/styles.css'
 
@@ -44,12 +44,9 @@ function Home() {
   const [activeId, setActiveId] = useState('')
   const [hasMessages, setHasMessages] = useState(false)
   const [phase, setPhase] = useState<Phase>('thinking')
-  const [streamedIntro, setStreamedIntro] = useState('')
-  const [streamedCode, setStreamedCode] = useState('')
-  const [streamedOutro, setStreamedOutro] = useState('')
+  const [messages, setMessages] = useState<{ role: string; content: string }[]>([])
+  const [streamingText, setStreamingText] = useState('')
   const [copied, setCopied] = useState(false)
-  const timerRef = useRef<number | null>(null)
-  const fullAiText = `${DUMMY_AI_INTRO}\n\n${DUMMY_AI_CODE}\n\n${DUMMY_AI_OUTRO}`
 
   useEffect(() => {
     const update = () => setIsMobile(window.innerWidth < 768)
@@ -63,34 +60,13 @@ function Home() {
     else document.body.removeAttribute('data-ds-dark-theme')
   }, [theme])
 
-  useEffect(() => {
-    if (!hasMessages) return
-    setPhase('thinking'); setStreamedIntro(''); setStreamedCode(''); setStreamedOutro('')
-    let index = 0
-    const t = window.setTimeout(() => {
-      setPhase('streaming')
-      timerRef.current = window.setInterval(() => {
-        index += 3
-        const sliced = fullAiText.slice(0, index)
-        const introEnd = DUMMY_AI_INTRO.length
-        const codeEnd = introEnd + 2 + DUMMY_AI_CODE.length
-        setStreamedIntro(sliced.slice(0, Math.min(introEnd, sliced.length)))
-        setStreamedCode(sliced.length > introEnd + 2 ? sliced.slice(introEnd + 2, Math.min(codeEnd, sliced.length)) : '')
-        setStreamedOutro(sliced.length > codeEnd + 2 ? sliced.slice(codeEnd + 2) : '')
-        if (index >= fullAiText.length) { if (timerRef.current) window.clearInterval(timerRef.current); setPhase('done') }
-      }, 18)
-    }, 900)
-    return () => { window.clearTimeout(t); if (timerRef.current) window.clearInterval(timerRef.current) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasMessages])
-
   const showToastMessage = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2200) }
 
   useEffect(() => {
     if (!incomingId) return
     setActiveId(incomingId)
     setSessions((prev) => prev.some((s) => s.id === incomingId) ? prev : [{ id: incomingId, title: isNew ? 'Chat baru' : 'New chat' }, ...prev])
-    if (isNew) setHasMessages(false)
+    if (isNew) { setHasMessages(false); setMessages([]); setStreamingText('') }
     else setHasMessages(true)
     if (isMobile) setMobileView('chat')
     if (isFromMuda) showToastMessage('Selamat datang di rumah ratu')
@@ -98,31 +74,72 @@ function Home() {
   }, [incomingId, isNew, isFromMuda])
 
   const handleNewChat = () => {
-    setSessions([{ id: '1', title: 'New chat' }]); setActiveId('1'); setHasMessages(false)
+    setSessions([{ id: '1', title: 'New chat' }]); setActiveId('1'); setHasMessages(false); setMessages([]); setStreamingText('')
     if (isMobile) setMobileView('chat')
   }
   const handleSelect = (id: string) => { setActiveId(id); if (isMobile) setMobileView('chat') }
 
-  // TOMBOL KEMBALI SMARTPHONE - balik ke list Sidebar, bukan BottomNav
   const handleBack = () => {
     if (isMobile) setMobileView('list')
     else router.push('/')
   }
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!inputValue.trim()) return
-    if (!hasMessages) {
-      if (sessions.length === 0) { setSessions([{ id: '1', title: inputValue.trim().slice(0, 30) }]); setActiveId('1') }
-      setHasMessages(true)
-    } else showToastMessage('Kerangka saja - pesan tidak dikirim ke API')
+    const text = inputValue.trim()
     setInputValue('')
+    const history = [...messages, { role: 'user', content: text }]
+    setMessages(history)
+    setHasMessages(true)
+    setPhase('thinking')
+    setStreamingText('')
+    if (sessions.length === 0) { setSessions([{ id: '1', title: text.slice(0, 30) }]); setActiveId('1') }
+
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('session') || '' : ''
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ messages: history }),
+      })
+      if (!res.ok || !res.body) throw new Error('API error ' + res.status)
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let full = ''
+      setPhase('streaming')
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        const chunk = decoder.decode(value, { stream: true })
+        for (const line of chunk.split('\n')) {
+          if (!line.startsWith('data:')) continue
+          const data = line.slice(5).trim()
+          if (!data || data === '[DONE]') continue
+          try {
+            const j = JSON.parse(data)
+            if (j.response) { full += j.response; setStreamingText(full) }
+            if (j.error) throw new Error(j.error)
+          } catch {}
+        }
+      }
+      setMessages([...history, { role: 'assistant', content: full }])
+      setStreamingText('')
+      setPhase('done')
+    } catch (e) {
+      setPhase('done')
+      setStreamingText('')
+      showToastMessage('Gagal nyambung ke AI')
+      setMessages([...history, { role: 'assistant', content: 'Maaf, gagal nyambung ke AI. Coba lagi.' }])
+    }
   }
+
+  const lastAssistant = [...messages].reverse().find(m => m.role === 'assistant')?.content || streamingText
   const handleCopyCode = async () => {
-    try { await navigator.clipboard.writeText(DUMMY_AI_CODE) } catch {}
+    try { await navigator.clipboard.writeText(lastAssistant) } catch {}
     setCopied(true); showToastMessage('Code disalin'); window.setTimeout(() => setCopied(false), 2000)
   }
   const handleDownloadCode = () => {
-    const blob = new Blob([DUMMY_AI_CODE], { type: 'text/plain;charset=utf-8' })
+    const blob = new Blob([lastAssistant], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'PrimaryButton.tsx'; a.click(); URL.revokeObjectURL(url); showToastMessage('Code diunduh')
   }
   const toggleTheme = () => { setTheme((t) => (t === 'light' ? 'dark' : 'light')); setShowDotMenu(false) }
@@ -131,7 +148,6 @@ function Home() {
   const phaseLabel = phase === 'thinking' ? 'Thinking...' : phase === 'streaming' ? 'Menulis...' : 'Selesai'
   const canSend = inputValue.trim().length > 0
 
-  // LIST = urusan Sidebar, bukan BottomNav. Kalo mobile + list, Sidebar yang tampil.
   if (isMobile && mobileView === 'list') {
     return (
       <>
@@ -169,7 +185,6 @@ function Home() {
           <Sidebar mobile={false} sessions={sessions} activeId={activeId} onSelect={setActiveId} onExpand={() => setSiderCollapsed(false)} onNewChat={handleNewChat} onOpenSettings={goSettings} />
         )}
         <main className="sk-main">
-          {/* HEADER RATU - KEMBALI (HP) / COLLAPSE (DESKTOP) + DOTTHREE DARK/LIGHT */}
           <div className="sk-topbar">
             {isMobile ? (
               <button className="sk-icon-btn" onClick={handleBack} aria-label="Kembali"><ArrowLeft size={22} /></button>
@@ -181,7 +196,6 @@ function Home() {
               {hasMessages && (
                 <button className="sk-icon-btn" onClick={handleNewChat}><PlusCircle size={26} /></button>
               )}
-              {/* DOTTHREE DROPDOWN - DARK/LIGHT + SETTINGS, udah punya duluan */}
               <div className="ratu-dot-wrap">
                 <button className="ratu-dotthree" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
                   <DotsThree size={28} weight="bold" />
@@ -206,27 +220,35 @@ function Home() {
               </div>
             ) : (
               <div className="sk-column sk-wrap sk-wrap-chat">
-                <div className="sk-bubble-user">{DUMMY_USER_MESSAGE}</div>
-                <div className="sk-ai">
-                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}><div className="sk-avatar">A</div></div>
-                  <div className="sk-status">{phase !== 'done' && <span className="sk-dot" />}<span>{phaseLabel}</span>{deepThink && <span>• DeepThink on</span>}{searchEnabled && <span>• Search on</span>}</div>
-                  {streamedIntro && <p style={{ margin: '0 0 8px' }}>{streamedIntro}</p>}
-                  {streamedCode && (
-                    <div className="sk-code"><div className="sk-code-head"><span>tsx</span><span style={{ display: 'flex', gap: 8 }}><button className="sk-btn" onClick={handleCopyCode}>{copied ? 'Copied' : 'Copy'}</button><button className="sk-btn" onClick={handleDownloadCode}>Download</button></span></div><pre>{highlightCode(streamedCode)}</pre></div>
-                  )}
-                  {streamedOutro && <p style={{ margin: '8px 0 0' }}>{streamedOutro}</p>}
-                  {phase === 'streaming' && <span className="sk-cursor" />}
-                  {phase === 'done' && (
-                    <div style={{ display: 'flex', gap: 4, marginTop: 12, color: '#9ca3af' }}>
-                      <button className="sk-icon-btn" onClick={handleCopyCode}><Copy size={16} /></button>
-                      <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - retry belum nyambung')}><ArrowCounterClockwise size={16} /></button>
-                      <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - like belum nyambung')}><ThumbsUp size={16} /></button>
-                      <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - dislike belum nyambung')}><ThumbsDown size={16} /></button>
-                      <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - speaker belum nyambung')}><SpeakerHigh size={16} /></button>
-                      <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - share belum nyambung')}><ShareNetwork size={16} /></button>
-                    </div>
-                  )}
-                </div>
+                {messages.map((m, i) => m.role === 'user' ? (
+                  <div key={i} className="sk-bubble-user">{m.content}</div>
+                ) : (
+                  <div key={i} className="sk-ai">
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}><div className="sk-avatar">A</div></div>
+                    <p style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{m.content}</p>
+                  </div>
+                ))}
+                {streamingText && (
+                  <div className="sk-ai">
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}><div className="sk-avatar">A</div></div>
+                    <div className="sk-status">{phase !== 'done' && <span className="sk-dot" />}<span>{phaseLabel}</span>{deepThink && <span>• DeepThink on</span>}{searchEnabled && <span>• Search on</span>}</div>
+                    <p style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{streamingText}</p>
+                    {phase === 'streaming' && <span className="sk-cursor" />}
+                  </div>
+                )}
+                {phase === 'thinking' && !streamingText && (
+                  <div className="sk-ai"><div className="sk-status"><span className="sk-dot" /><span>Thinking...</span></div></div>
+                )}
+                {phase === 'done' && !streamingText && messages.length > 0 && (
+                  <div style={{ display: 'flex', gap: 4, marginTop: 12, color: '#9ca3af' }}>
+                    <button className="sk-icon-btn" onClick={handleCopyCode}><Copy size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - retry belum nyambung')}><ArrowCounterClockwise size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - like belum nyambung')}><ThumbsUp size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - dislike belum nyambung')}><ThumbsDown size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - speaker belum nyambung')}><SpeakerHigh size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - share belum nyambung')}><ShareNetwork size={16} /></button>
+                  </div>
+                )}
               </div>
             )}
           </div>
