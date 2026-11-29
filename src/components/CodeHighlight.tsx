@@ -1,17 +1,27 @@
 'use client'
 import { useState } from 'react'
+import { Copy, Check } from '@phosphor-icons/react'
+
 
 export function highlightCode(code: string) {
-  const parts = code.split(/(\/\/.*|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\b(?:const|let|return|if|throw|new|async|await|function|export|default|import|from)\b|\b(?:string|number|boolean|Promise)\b)/g)
+  const parts = code.split(/(\/\/.*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|<![A-Z]+[^>]*>|<\/?[a-zA-Z][^>]*>|\b(?:const|let|var|return|if|else|throw|new|async|await|function|export|default|import|from|for|while)\b|\b(?:string|number|boolean|Promise|true|false|null)\b)/g)
   return parts.map((p, i) => {
-    if (/^(const|let|return|if|throw|new|async|await|function|export|default|import|from)$/.test(p))
+    if (!p) return null
+    
+    if (/^(const|let|var|return|if|else|throw|new|async|await|function|export|default|import|from|for|while)$/.test(p))
       return <span key={i} style={{ color: '#c678dd' }}>{p}</span>
-    if (p.startsWith("'") || p.startsWith('`') || p.startsWith('//'))
+    
+    if ((p.startsWith('"') && p.endsWith('"')) || (p.startsWith("'") && p.endsWith("'")) || (p.startsWith('`') && p.endsWith('`')))
       return <span key={i} style={{ color: '#98c379' }}>{p}</span>
-    if (/^(string|number|boolean|Promise)$/.test(p))
+    
+    if (p.startsWith('//') || p.startsWith('/*') || p.startsWith('<!--'))
+      return <span key={i} style={{ color: '#5c6370', fontStyle: 'italic' }}>{p}</span>
+    
+    if (p.startsWith('<!') || p.startsWith('<'))
       return <span key={i} style={{ color: '#61afef' }}>{p}</span>
-    if (/^(PrimaryButton|button)$/.test(p))
-      return <span key={i} style={{ color: '#e5c07b' }}>{p}</span>
+    
+    if (/^(string|number|boolean|Promise|true|false|null)$/.test(p))
+      return <span key={i} style={{ color: '#56b6c2' }}>{p}</span>
     return <span key={i}>{p}</span>
   })
 }
@@ -32,15 +42,17 @@ function CodeBlock({ lang, code }: { lang: string, code: string }) {
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
+  
+  const displayLang = lang !== 'code' ? lang : code.trim().startsWith('<!DOCTYPE') || code.includes('<html') ? 'html' : code.includes('function') || code.includes('const ') ? 'javascript' : 'code'
   return (
     <div className="sk-code">
       <div className="sk-code-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>{lang}</span>
-        <button onClick={copy} style={{ border: 'none', background: 'rgba(128,128,128,0.2)', padding: '4px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12 }}>
-          {copied ? 'Copied!' : 'Copy'}
+        <span>{displayLang}</span>
+        <button onClick={copy} aria-label="Copy code" style={{ border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 6, color: 'inherit' }}>
+          {copied ? <Check size={16} weight="bold" /> : <Copy size={16} />}
         </button>
       </div>
-      <pre style={{ overflowX: 'auto' }}>{highlightCode(code)}</pre>
+      <pre style={{ overflowX: 'auto', whiteSpace: 'pre' }}>{highlightCode(code)}</pre>
     </div>
   )
 }
