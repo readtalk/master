@@ -6,10 +6,8 @@ import type { Session } from '@/components/Sidebar'
 import { DotsThree, Brain } from '@phosphor-icons/react'
 
 export default function Home() {
-  const [sessions, setSessions] = useState<Session[]>([
-    { id: '1', title: 'Chat baru' },
-  ])
-  const [activeId, setActiveId] = useState('1')
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [activeId, setActiveId] = useState('')
   const [collapsed, setCollapsed] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
 
