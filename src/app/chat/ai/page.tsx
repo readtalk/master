@@ -1,11 +1,11 @@
 'use client'
 
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
-  ArrowCounterClockwise, ArrowUp, Atom, Copy, GearSix, Globe, List,
-  MagnifyingGlass, Microphone, Paperclip, PlusCircle, ShareNetwork,
-  SpeakerHigh, ThumbsDown, ThumbsUp,
+  ArrowCounterClockwise, ArrowLeft, ArrowUp, Atom, Copy, DotsThree, GearSix, Globe,
+  MagnifyingGlass, Microphone, Moon, Paperclip, PlusCircle, ShareNetwork,
+  SpeakerHigh, Sun, ThumbsDown, ThumbsUp,
 } from '@phosphor-icons/react'
 import { Sidebar, MobileSidebar } from '@/components/Sidebar'
 import { DUMMY_AI_CODE, DUMMY_AI_INTRO, DUMMY_AI_OUTRO, DUMMY_USER_MESSAGE, type Phase } from '@/components/lib/chat-types'
@@ -21,6 +21,7 @@ export default function Page() {
 }
 
 function Home() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const incomingId = searchParams.get('id')
   const isFromMuda = searchParams.get('from') === 'muda'
@@ -33,6 +34,7 @@ function Home() {
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list')
   const [showSearch, setShowSearch] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showDotMenu, setShowDotMenu] = useState(false)
   const [toast, setToast] = useState('')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [deepThink, setDeepThink] = useState(false)
@@ -100,6 +102,13 @@ function Home() {
     if (isMobile) setMobileView('chat')
   }
   const handleSelect = (id: string) => { setActiveId(id); if (isMobile) setMobileView('chat') }
+
+  // TOMBOL KEMBALI SMARTPHONE - balik ke list Sidebar, bukan BottomNav
+  const handleBack = () => {
+    if (isMobile) setMobileView('list')
+    else router.push('/')
+  }
+
   const handleSend = () => {
     if (!inputValue.trim()) return
     if (!hasMessages) {
@@ -116,10 +125,13 @@ function Home() {
     const blob = new Blob([DUMMY_AI_CODE], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'PrimaryButton.tsx'; a.click(); URL.revokeObjectURL(url); showToastMessage('Code diunduh')
   }
+  const toggleTheme = () => { setTheme((t) => (t === 'light' ? 'dark' : 'light')); setShowDotMenu(false) }
+  const goSettings = () => { setShowDotMenu(false); setShowSettings(true) }
 
   const phaseLabel = phase === 'thinking' ? 'Thinking...' : phase === 'streaming' ? 'Menulis...' : 'Selesai'
   const canSend = inputValue.trim().length > 0
 
+  // LIST = urusan Sidebar, bukan BottomNav. Kalo mobile + list, Sidebar yang tampil.
   if (isMobile && mobileView === 'list') {
     return (
       <>
@@ -139,31 +151,54 @@ function Home() {
 
   return (
     <>
+      <style>{`
+        .ratu-dot-wrap { position: relative; }
+        .ratu-dotthree { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; }
+        .ratu-dotthree:hover { background: rgba(128,128,128,0.15); }
+        .ratu-dot-menu { position: absolute; right: 0; top: 52px; z-index: 100; min-width: 200px; background: #111; color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); padding: 6px; display: flex; flex-direction: column; }
+        .ratu-dot-item { display: flex; align-items: center; gap: 8px; border: none; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #fff; width: 100%; }
+        .ratu-dot-item:hover { background: #1a1a1a; }
+        .ratu-dot-mask { position: fixed; inset: 0; z-index: 99; background: transparent; }
+      `}</style>
+
       <div className={theme === 'dark' ? 'sk-frame sk-dark' : 'sk-frame'}>
         {!isMobile && !siderCollapsed && (
-          <Sidebar mobile={false} sessions={sessions} activeId={activeId} onSelect={setActiveId} onCollapse={() => setSiderCollapsed(true)} onNewChat={handleNewChat} onOpenSettings={() => setShowSettings(true)} />
+          <Sidebar mobile={false} sessions={sessions} activeId={activeId} onSelect={setActiveId} onCollapse={() => setSiderCollapsed(true)} onNewChat={handleNewChat} onOpenSettings={goSettings} />
         )}
         {!isMobile && siderCollapsed && (
-          <Sidebar mobile={false} sessions={sessions} activeId={activeId} onSelect={setActiveId} onExpand={() => setSiderCollapsed(false)} onNewChat={handleNewChat} onOpenSettings={() => setShowSettings(true)} />
+          <Sidebar mobile={false} sessions={sessions} activeId={activeId} onSelect={setActiveId} onExpand={() => setSiderCollapsed(false)} onNewChat={handleNewChat} onOpenSettings={goSettings} />
         )}
         <main className="sk-main">
+          {/* HEADER RATU - KEMBALI (HP) / COLLAPSE (DESKTOP) + DOTTHREE DARK/LIGHT */}
           <div className="sk-topbar">
-            <button className="sk-icon-btn" onClick={() => (isMobile ? setMobileView('list') : setSiderCollapsed(!siderCollapsed))}><List size={22} /></button>
-            {isMobile && !hasMessages && <strong>API usage demo</strong>}
-            {isMobile && hasMessages && <strong>New chat</strong>}
-            {!isMobile && hasMessages && <strong style={{ fontSize: 15, fontWeight: 500 }}>New chat</strong>}
-            {isMobile && !hasMessages && (
-              <div style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
-                <button className="sk-icon-btn" onClick={() => setShowSearch(true)}><MagnifyingGlass size={20} /></button>
-                <button className="sk-icon-btn" onClick={() => setShowSettings(true)}><GearSix size={20} /></button>
-              </div>
+            {isMobile ? (
+              <button className="sk-icon-btn" onClick={handleBack} aria-label="Kembali"><ArrowLeft size={22} /></button>
+            ) : (
+              <button className="sk-icon-btn" onClick={() => setSiderCollapsed(!siderCollapsed)}><ArrowLeft size={22} style={{ transform: siderCollapsed ? 'rotate(180deg)' : 'none' }} /></button>
             )}
-            {isMobile && hasMessages && (
-              <div style={{ marginLeft: 'auto' }}>
+            {hasMessages ? <strong style={{ fontSize: 15, fontWeight: 500 }}>New chat</strong> : <strong style={{ fontSize: 18, fontWeight: 700 }}>READTalk</strong>}
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}>
+              {hasMessages && (
                 <button className="sk-icon-btn" onClick={handleNewChat}><PlusCircle size={26} /></button>
+              )}
+              {/* DOTTHREE DROPDOWN - DARK/LIGHT + SETTINGS, udah punya duluan */}
+              <div className="ratu-dot-wrap">
+                <button className="ratu-dotthree" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
+                  <DotsThree size={28} weight="bold" />
+                </button>
+                {showDotMenu && (
+                  <>
+                    <div className="ratu-dot-mask" onClick={() => setShowDotMenu(false)} />
+                    <div className="ratu-dot-menu">
+                      <button className="ratu-dot-item" onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+                      <button className="ratu-dot-item" onClick={goSettings}><GearSix size={18} /> Settings</button>
+                    </div>
+                  </>
+                )}
               </div>
-            )}
+            </div>
           </div>
+
           <div className="sk-content">
             {!hasMessages ? (
               <div className="sk-column sk-wrap sk-wrap-welcome">
