@@ -222,13 +222,13 @@ function Home() {
                   <div key={i} className="sk-bubble-user">{m.content}</div>
                 ) : (
                   <div key={i} className="sk-ai">
-                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">A</div></div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">Anna Laura AI</div></div>
                     <p style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{m.content}</p>
                   </div>
                 ))}
                 {streamingText && (
                   <div className="sk-ai">
-                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">Anna Laura AI</div></div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">AL</div></div>
                     <div className="sk-status">{phase !== 'done' && <span className="sk-dot" />}<span>{phaseLabel}</span>{deepThink && <span>• LauraThink on</span>}{searchEnabled && <span>• Search on</span>}</div>
                     <p style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{streamingText}</p>
                     {phase === 'streaming' && <span className="sk-cursor" />}
