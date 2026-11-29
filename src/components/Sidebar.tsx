@@ -23,6 +23,8 @@ export type SidebarProps = {
   onExpand?: () => void
   onOpenSettings?: () => void
   onCloseMobile?: () => void
+  onDeleteSession?: (id: string) => void
+  onRenameSession?: (id: string, title: string) => void
 }
 
 type AuthTestUser = { id: string; username?: string; yourname?: string; avatar?: string | null; props?: Record<string, any> }
@@ -188,7 +190,7 @@ function SidebarStyles() {
   )
 }
 
-export function SessionItem({ session, active, onSelect, onDelete }: { session: Session; active: boolean; onSelect?: () => void; onDelete?: () => void }) {
+export function SessionItem({ session, active, onSelect, onDelete, onRename }: { session: Session; active: boolean; onSelect?: () => void; onDelete?: () => void; onRename?: (title: string) => void }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(session.title)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -200,8 +202,8 @@ export function SessionItem({ session, active, onSelect, onDelete }: { session: 
         defaultValue={displayTitle}
         autoFocus
         onFocus={(e) => e.target.select()}
-        onBlur={(e) => { if (e.target.value.trim()) setTitle(e.target.value.trim()); setEditing(false) }}
-        onKeyDown={(e) => { if (e.key === 'Enter') { const v = (e.target as HTMLInputElement).value.trim(); if (v) setTitle(v); setEditing(false) } if (e.key === 'Escape') setEditing(false) }}
+        onBlur={(e) => { const v = e.target.value.trim(); if (v) { setTitle(v); onRename?.(v) } setEditing(false) }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { const v = (e.target as HTMLInputElement).value.trim(); if (v) { setTitle(v); onRename?.(v) } setEditing(false) } if (e.key === 'Escape') setEditing(false) }}
       />
     )
   }
@@ -235,10 +237,11 @@ export function CollapsedSidebar({ onExpand, onNewChat }: { onExpand?: () => voi
   )
 }
 
-export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile }: SidebarProps) {
+export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile, onDeleteSession, onRenameSession }: SidebarProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const [showList, setShowList] = useState(false)
+  // FIX: showList cuma buat mobile sheet. Desktop panel selalu tampil.
+  const [showSheet, setShowSheet] = useState(false)
   const [showAuthTest, setShowAuthTest] = useState(false)
   const [auth, setAuth] = useState<AuthTestState>(() => getInitialAuth())
 
@@ -264,16 +267,26 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     return () => { window.removeEventListener('session-changed', onChanged); window.removeEventListener('storage', onChanged) }
   }, [refreshAuth])
 
+  // FIX: Sidebar cuma KURIR token buat Ratu (koki SSE nanti).
+  // Token disimpan di window biar Ratu bisa ambil pas mau SSE, tanpa ngatur list.
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      ;(window as any).readtalk_auth = { token: auth.code, user: auth.user, loggedIn: auth.loggedIn }
+      window.dispatchEvent(new CustomEvent('readtalk-auth-changed', { detail: { token: auth.code, user: auth.user } }))
+    }
+  }, [auth])
+
   const handleLogout = () => {
     try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY_2); sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY_2) } catch {}
     deleteCookie(COOKIE_KEY); deleteCookie(TOKEN_KEY); deleteCookie(TOKEN_KEY_2)
     refreshAuth()
   }
 
-  const closeSheet = () => { setShowList(false); setShowAuthTest(false) }
+  const closeSheet = () => { setShowSheet(false); setShowAuthTest(false) }
   const handleGoChat = () => { closeSheet(); router.push('/') }
   const handleOpenSettings = () => { closeSheet(); router.push('/settings') }
-  const handleAvatar = () => { setShowAuthTest(true); setShowList(true); refreshAuth() }
+  // FIX: Avatar cuma buka Auth Test, gak ngilangin list. List Ratu tetep ada di bawahnya.
+  const handleAvatar = () => { setShowAuthTest(true); setShowSheet(true); refreshAuth() }
 
   const avatarNode = auth.user?.avatar ? (
     <img src={auth.user.avatar} alt={auth.user.yourname || auth.user.username || 'User'} />
@@ -316,9 +329,26 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     </div>
   )
 
+  // FIX UTAMA: Sidebar = PELAYAN. Tampilin list Ratu apa adanya.
+  // List gak boleh digate pake loggedIn. Ratu dummy tampil walau belum login.
+  // Nanti Ratu dummy -> Ratu SSE, Sidebar gak usah diubah lagi.
   const listContent = (
     <>
       {showAuthTest && authTestContent}
+      {sessions.length === 0 ? (
+        <div style={{ fontSize: 13, color: '#888', padding: '12px 10px' }}>No chats yet — start a new chat.</div>
+      ) : (
+        sessions.map((s) => (
+          <SessionItem
+            key={s.id}
+            session={s}
+            active={s.id === activeId}
+            onSelect={() => { onSelect?.(s.id); closeSheet() }}
+            onDelete={() => onDeleteSession?.(s.id)}
+            onRename={(title) => onRenameSession?.(s.id, title)}
+          />
+        ))
+      )}
     </>
   )
 
@@ -333,20 +363,21 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
           <button className={isSettings ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Settings" aria-label="Settings" onClick={handleOpenSettings}><GearSix size={24} /></button>
           <button className={showAuthTest ? 'sk-rail-avatar sk-rail-avatar-active' : 'sk-rail-avatar'} title={auth.user?.yourname || auth.user?.username || 'Profile'} aria-label="Profile" onClick={handleAvatar}>{avatarNode}</button>
         </div>
-        {showList && <div className="sk-panel">{listContent}</div>}
+        {/* FIX: Panel desktop SELALU tampil, bukan nunggu showList */}
+        <div className="sk-panel">{listContent}</div>
         <div className="sk-bottom">
           <button className={isChat ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Chat" onClick={handleGoChat}><Chats size={26} /></button>
           <button className="sk-bottom-plus" aria-label="New chat" onClick={() => { onNewChat?.(); closeSheet() }}><Brain size={28} weight="fill" /></button>
           <button className={isSettings ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={handleOpenSettings}><GearSix size={26} /></button>
           <button className={showAuthTest ? 'sk-bottom-avatar sk-bottom-avatar-active' : 'sk-bottom-avatar'} aria-label="Profile" onClick={handleAvatar}>{avatarNode}</button>
         </div>
-        {showList && (<><div className="sk-sheet-mask" onClick={closeSheet} /><div className="sk-sheet">{listContent}</div></>)}
+        {showSheet && (<><div className="sk-sheet-mask" onClick={closeSheet} /><div className="sk-sheet">{listContent}</div></>)}
       </div>
     </>
   )
 }
 
-export function MobileSidebar({ open, sessions, activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile }: { open: boolean; sessions: Session[]; activeId: string; onSelect?: (id: string) => void; onNewChat?: () => void; onOpenSettings?: () => void; onCloseMobile?: () => void }) {
+export function MobileSidebar({ open, sessions, activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile, onDeleteSession, onRenameSession }: { open: boolean; sessions: Session[]; activeId: string; onSelect?: (id: string) => void; onNewChat?: () => void; onOpenSettings?: () => void; onCloseMobile?: () => void; onDeleteSession?: (id: string) => void; onRenameSession?: (id: string, title: string) => void }) {
   if (!open) return null
-  return (<Sidebar sessions={sessions} activeId={activeId} onSelect={onSelect} onNewChat={onNewChat} onOpenSettings={onOpenSettings} onCloseMobile={onCloseMobile} />)
+  return (<Sidebar sessions={sessions} activeId={activeId} onSelect={onSelect} onNewChat={onNewChat} onOpenSettings={onOpenSettings} onCloseMobile={onCloseMobile} onDeleteSession={onDeleteSession} onRenameSession={onRenameSession} />)
 }
