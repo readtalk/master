@@ -2,12 +2,14 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Sidebar, SessionItem } from '@/components/Sidebar'
+import { Sidebar } from '@/components/Sidebar'
 import type { Session } from '@/components/Sidebar'
 import { DotsThree, Brain, GearSix } from '@phosphor-icons/react'
 
 export default function Home() {
   const router = useRouter()
+  // RATU: Ini dapurnya Ratu. Sekarang dummy, nanti diganti SSE.
+  // Sidebar cuma pelayan, dia cuma nampilin ini, gak nyimpen sendiri.
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeId, setActiveId] = useState('')
   const [collapsed, setCollapsed] = useState(false)
@@ -25,10 +27,21 @@ export default function Home() {
     router.push(`/chat/ai?id=${id}&from=muda`)
   }
 
+  const handleDelete = (id: string) => {
+    setSessions((prev) => prev.filter((x) => x.id !== id))
+    if (activeId === id) setActiveId('')
+  }
+
+  const handleRename = (id: string, title: string) => {
+    setSessions((prev) => prev.map((x) => x.id === id ? { ...x, title } : x))
+  }
+
   const goSettings = () => {
     setShowDotMenu(false)
     router.push('/settings')
   }
+
+  const activeSession = sessions.find((s) => s.id === activeId)
 
   return (
     <>
@@ -43,8 +56,7 @@ export default function Home() {
         .pg-dot-item { display: flex; align-items: center; gap: 8px; border: none; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #fff; }
         .pg-dot-item:hover { background: #1a1a1a; }
         .pg-dot-mask { position: fixed; inset: 0; z-index: 99; background: transparent; }
-        .pg-list { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; padding-bottom: 20px; }
-        .pg-section { padding: 2px 10px 8px; font-size: 12px; color: #888; }
+        .pg-chat { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
         .pg-fab { display: none; }
         @media (max-width: 768px) {
           .pg-topbar { padding: 12px 12px 8px; border-bottom: none; }
@@ -55,7 +67,6 @@ export default function Home() {
             background: radial-gradient(circle at 30% 25%, #BFE9FF 0%, #00C6FF 28%, #4248C7 62%, #15166F 100%);
             box-shadow: 0 8px 24px rgba(0,198,255,0.45), inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -6px 12px rgba(21,22,111,0.6);
           }
-          .pg-list { padding-bottom: 80px; }
         }
       `}</style>
 
@@ -68,6 +79,8 @@ export default function Home() {
             onNewChat={handleNewChat}
             onCollapse={() => setCollapsed(true)}
             onOpenSettings={goSettings}
+            onDeleteSession={handleDelete}
+            onRenameSession={handleRename}
           />
         )}
 
@@ -91,17 +104,25 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="pg-list">
-            <div className="pg-section">Today</div>
-            {sessions.map((s) => (
-              <SessionItem
-                key={s.id}
-                session={s}
-                active={s.id === activeId}
-                onSelect={() => handleSelect(s.id)}
-                onDelete={() => setSessions((prev) => prev.filter((x) => x.id !== s.id))}
-              />
-            ))}
+          {/* FIX: pg-main BUKAN list kedua. Ini tempat Ratu masak SSE nanti. */}
+          {/* Sekarang placeholder dulu, nanti ganti jadi <ChatroomAI /> SSE */}
+          <div className="pg-chat">
+            {activeSession ? (
+              <>
+                <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>{activeSession.title}</div>
+                <div style={{ fontSize: 14, color: '#888', maxWidth: 420, lineHeight: 1.6 }}>
+                  Chatroom ini siap. Ratu (koki SSE) nanti masak di sini.
+                  Sidebar cuma pelayan, dia udah nampilin list di kiri.
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>Mulai chat baru</div>
+                <div style={{ fontSize: 14, color: '#888', maxWidth: 420, lineHeight: 1.6 }}>
+                  Pencet tombol + di Sidebar. List-nya muncul di kiri, chat-nya masak di sini.
+                </div>
+              </>
+            )}
           </div>
 
           <button className="pg-fab" aria-label="Anna Laura AI" onClick={handleNewChat}>
