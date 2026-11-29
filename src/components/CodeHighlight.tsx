@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Copy, Check } from '@phosphor-icons/react'
 
 const LANG_ALIASES: Record<string, string> = {
@@ -43,7 +43,6 @@ function detectLang(code: string): string {
   return 'code'
 }
 
-
 const SPLIT_RE = /(#.*|\/\/.*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|<![A-Z]+[^>]*>|<\/?[a-zA-Z][^>]*>|\b(?:const|let|var|function|return|if|else|elif|for|while|do|switch|case|break|continue|new|delete|typeof|instanceof|in|of|try|catch|finally|throw|throws|async|await|export|default|import|from|as|class|extends|implements|interface|enum|type|namespace|public|private|protected|static|final|abstract|virtual|override|void|int|float|double|string|boolean|bool|char|long|short|byte|null|undefined|true|false|this|super|self|nil|None|True|False|lambda|def|pass|global|with|yield|func|package|go|defer|chan|map|struct|fn|mut|impl|trait|pub|mod|use|match|echo|print|println|printf|include|require|end|begin|puts|gets|SELECT|FROM|WHERE|INSERT|UPDATE|DELETE|CREATE|TABLE|JOIN|LEFT|RIGHT|INNER|ON|AND|OR|NOT|NULL|val|fun|guard|protocol|extension)\b|\b\d+(?:\.\d+)?\b|@[a-zA-Z_][\w-]*|\$[a-zA-Z_][\w]*)/g
 
 const KEYWORD_RE = /^(const|let|var|function|return|if|else|elif|for|while|do|switch|case|break|continue|new|delete|typeof|instanceof|in|of|try|catch|finally|throw|throws|async|await|export|default|import|from|as|class|extends|implements|interface|enum|type|namespace|public|private|protected|static|final|abstract|virtual|override|void|int|float|double|string|boolean|bool|char|long|short|byte|null|undefined|true|false|this|super|self|nil|None|True|False|lambda|def|pass|global|with|yield|func|package|go|defer|chan|map|struct|fn|mut|impl|trait|pub|mod|use|match|echo|print|println|printf|include|require|end|begin|puts|gets|SELECT|FROM|WHERE|INSERT|UPDATE|DELETE|CREATE|TABLE|JOIN|LEFT|RIGHT|INNER|ON|AND|OR|NOT|NULL|val|fun|guard|protocol|extension)$/
@@ -77,7 +76,7 @@ function renderInline(text: string) {
   })
 }
 
-function CodeBlock({ lang, code }: { lang: string, code: string }) {
+function CodeBlock({ lang, code, isStreaming }: { lang: string, code: string, isStreaming?: boolean }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try { await navigator.clipboard.writeText(code) } catch {}
@@ -93,45 +92,71 @@ function CodeBlock({ lang, code }: { lang: string, code: string }) {
           {copied ? <Check size={16} weight="bold" /> : <Copy size={16} />}
         </button>
       </div>
-      <pre style={{ overflowX: 'auto', whiteSpace: 'pre', margin: 0, padding: '12px' }}>{highlightCode(code)}</pre>
+      <pre style={{ overflowX: 'auto', whiteSpace: 'pre', margin: 0, padding: '12px' }}>{highlightCode(code)}{isStreaming ? <span style={{ color: '#00C6FF' }}>▍</span> : null}</pre>
     </div>
   )
 }
 
-export function Markdown({ text }: { text: string }) {
-  const normalized = text.replace(/``(?!`)/g, '```')
-  const lines = normalized.split('\n')
-  const out: React.ReactNode[] = []
-  let i = 0
-  let key = 0
-  while (i < lines.length) {
-    const line = lines[i]
-    const open = line.match(/^\s*```([\w+#-]*)\s*(.*)$/)
-    if (open) {
-      const lang = open[1] || 'code'
-      let codeLines: string[] = []
-      if (open[2] && !open[2].match(/^```/)) codeLines.push(open[2])
-      i++
-      if (i < lines.length && lines[i].match(/^\s*```[\w+#-]*\s*$/)) {
-        const next = lines[i + 1] || ''
-        if (next.trim() && !next.match(/^\s*```/)) i++
-      }
-      while (i < lines.length && !lines[i].match(/^\s*```/)) {
-        codeLines.push(lines[i])
+export function Markdown({ text, isStreaming = false }: { text: string, isStreaming?: boolean }) {
+  const out = useMemo(() => {
+    // SSE bisa motong di tengah: ```ko / `kotlin / Hello, World``` - normalisasi di sini
+    const normalized = text.replace(/``(?!`)/g, '```')
+    const lines = normalized.split('\n')
+    const nodes: React.ReactNode[] = []
+    let i = 0
+    let key = 0
+
+    const isFence = (line: string) => line.match(/^\s*`{1,3}([\w+#-]*)\s*$/)
+    const isFenceWithCode = (line: string) => line.match(/^\s*`{1,3}([\w+#-]*)\s+(.+)$/)
+
+    while (i < lines.length) {
+      const line = lines[i]
+      const open = isFence(line) || isFenceWithCode(line)
+
+      if (open) {
+        const lang = open[1] || 'code'
+        let codeLines: string[] = []
+        if (open[2]) codeLines.push(open[2])
         i++
+
+        
+        if (i < lines.length && isFence(lines[i])) {
+          const next = lines[i + 1] || ''
+          if (next.trim() && !isFence(next)) i++
+        }
+
+        let closed = false
+        while (i < lines.length) {
+          const cur = lines[i]
+          if (isFence(cur)) { i++; closed = true; break }
+          
+          if (cur.match(/`{1,3}\s*$/)) {
+            codeLines.push(cur.replace(/`{1,3}\s*$/, ''))
+            i++; closed = true; break
+          }
+          codeLines.push(cur)
+          i++
+        }
+
+        codeLines = codeLines.filter(l => !isFence(l))
+        
+        const blockStreaming = isStreaming && !closed && i >= lines.length
+        nodes.push(<CodeBlock key={key++} lang={lang} code={codeLines.join('\n')} isStreaming={blockStreaming} />)
+        continue
       }
-      if (i < lines.length) i++
-      codeLines = codeLines.filter(l => !l.match(/^\s*```[\w+#-]*\s*$/))
-      out.push(<CodeBlock key={key++} lang={lang} code={codeLines.join('\n')} />)
-      continue
+
+      const cleanLine = line.replace(/`{1,3}\s*$/, '')
+      if (cleanLine.startsWith('### ')) nodes.push(<h4 key={key++}>{renderInline(cleanLine.slice(4))}</h4>)
+      else if (cleanLine.startsWith('## ')) nodes.push(<h3 key={key++}>{renderInline(cleanLine.slice(3))}</h3>)
+      else if (cleanLine.startsWith('# ')) nodes.push(<h2 key={key++}>{renderInline(cleanLine.slice(2))}</h2>)
+      else if (cleanLine.match(/^\d+\.\s/)) nodes.push(<p key={key++} style={{ margin: '0 0 8px' }}>{renderInline(cleanLine)}</p>)
+      else if (cleanLine.startsWith('- ') || cleanLine.startsWith('* ')) nodes.push(<li key={key++} style={{ marginLeft: 16 }}>{renderInline(cleanLine.slice(2))}</li>)
+      else if (!cleanLine.trim()) nodes.push(<br key={key++} />)
+      else nodes.push(<p key={key++} style={{ margin: '0 0 8px' }}>{renderInline(cleanLine)}</p>)
+      i++
     }
-    if (line.startsWith('### ')) out.push(<h4 key={key++}>{renderInline(line.slice(4))}</h4>)
-    else if (line.startsWith('## ')) out.push(<h3 key={key++}>{renderInline(line.slice(3))}</h3>)
-    else if (line.startsWith('# ')) out.push(<h2 key={key++}>{renderInline(line.slice(2))}</h2>)
-    else if (line.startsWith('- ') || line.startsWith('* ')) out.push(<li key={key++} style={{ marginLeft: 16 }}>{renderInline(line.slice(2))}</li>)
-    else if (!line.trim()) out.push(<br key={key++} />)
-    else out.push(<p key={key++} style={{ margin: '0 0 8px' }}>{renderInline(line)}</p>)
-    i++
-  }
-  return <>{out}</>
+    return nodes
+  }, [text, isStreaming])
+
+  return <>{out}{isStreaming && !text.endsWith('```') && !text.includes('```') ? null : null}</>
 }
