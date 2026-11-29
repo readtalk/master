@@ -1,13 +1,16 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import {
+  Chats,
   DotsThree,
   GearSix,
   List,
   PencilSimple,
   Plus,
   Trash,
+  User,
 } from '@phosphor-icons/react'
 
 export type Session = { id: string; title: string }
@@ -90,7 +93,8 @@ function parseUser(token: string | null): AuthTestUser | null {
     const id = payload.properties?.id || payload.sub || payload.id || ''
     const username = payload.properties?.username || payload.username || ''
     const yourname = payload.properties?.yourname || payload.yourname || username || ''
-    if (id || username) return { id: String(id), username, yourname }
+    const avatar = payload.properties?.avatar || payload.avatar || payload.properties?.avatar_url || null
+    if (id || username) return { id: String(id), username, yourname, avatar }
   } catch {}
   return null
 }
@@ -114,7 +118,9 @@ function SidebarStyles() {
     <style>{`
       .sk-shell { display: flex; height: 100%; background: #000; color: #fff; }
       .sk-rail { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 72px; height: 100%; padding: 12px 0; background: #000; border-right: 1px solid rgba(255,255,255,0.1); }
-      .sk-rail-logo { width: 40px; height: 40px; border-radius: 12px; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; margin-bottom: 12px; }
+      /* AVATAR GANTIN LOGO R - DARI SESSION USER AKTIF, BUKAN PLACEHOLDER R */
+      .sk-rail-avatar { width: 40px; height: 40px; border-radius: 999px; background: #262626; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; margin-bottom: 12px; overflow: hidden; flex-shrink: 0; border: none; cursor: pointer; padding: 0; }
+      .sk-rail-avatar img { width: 100%; height: 100%; object-fit: cover; }
       .sk-icon-btn { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: none; border-radius: 14px; background: transparent; color: #fff; cursor: pointer; }
       .sk-icon-btn:hover { background: #1a1a1a; }
       .sk-icon-btn-active { background: #1a1a1a; }
@@ -153,13 +159,15 @@ function SidebarStyles() {
       .sk-auth-kv span:last-child { text-align: right; word-break: break-all; }
       .sk-auth-ok { color: #4ade80; font-weight: 700; }
       .sk-auth-fail { color: #ff5555; font-weight: 700; }
+      .sk-bottom-avatar { width: 40px; height: 40px; border-radius: 999px; background: #262626; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; overflow: hidden; flex-shrink: 0; border: none; cursor: pointer; padding: 0; }
+      .sk-bottom-avatar img { width: 100%; height: 100%; object-fit: cover; }
       @media (max-width: 768px) {
         .sk-shell { display: block; height: auto; }
         .sk-rail { display: none; }
         .sk-panel { display: none; }
         .sk-item { height: 44px; padding: 11px 6px 11px 12px; border-radius: 16px; font-size: 16px; }
         .sk-rename-input { height: 44px; padding: 0 12px; font-size: 16px; }
-        .sk-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 24px calc(env(safe-area-inset-bottom)); background: #000; border-top: 1px solid rgba(255,255,255,0.12); }
+        .sk-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 16px calc(env(safe-area-inset-bottom)); background: #000; border-top: 1px solid rgba(255,255,255,0.12); }
         .sk-bottom-btn { border: none; background: transparent; color: #888; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 14px; cursor: pointer; }
         .sk-bottom-btn-active { color: #fff; background: #1a1a1a; }
         .sk-bottom-plus { width: 52px; height: 52px; border-radius: 999px; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; border: none; box-shadow: 0 4px 16px rgba(0,0,0,0.5); cursor: pointer; }
@@ -219,6 +227,7 @@ export function CollapsedSidebar({ onExpand, onNewChat }: { onExpand?: () => voi
 }
 
 export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile }: SidebarProps) {
+  const router = useRouter()
   const [showList, setShowList] = useState(false)
   const [showAuthTest, setShowAuthTest] = useState(false)
   const [auth, setAuth] = useState<AuthTestState>(() => getInitialAuth())
@@ -255,6 +264,14 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
 
   // GEAR = buka sheet Auth doang. Gak manggil onOpenSettings biar gak numpuk sama modal Placeholder di Page
   const handleOpenSettings = () => { setShowAuthTest(true); setShowList(true); refreshAuth() }
+
+  // CHAT ICON = RENDER app/page
+  const handleGoChat = () => { closeSheet(); router.push('/') }
+
+  // AVATAR DARI SESSION USER AKTIF - BUKAN R PLACEHOLDER
+  const avatarNode = auth.user?.avatar
+    ? <img src={auth.user.avatar} alt={auth.user.yourname || auth.user.username || 'User'} />
+    : auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || <User size={20} />
 
   const authTestContent = (
     <div className="sk-auth-test">
@@ -295,9 +312,10 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     <>
       <SidebarStyles />
       <div className="sk-shell">
-        {/* RAIL DESKTOP - TANPA CHAT ICON */}
+        {/* RAIL DESKTOP - R DIBUANG, GANTI AVATAR + CHAT ICON */}
         <div className="sk-rail">
-          <div className="sk-rail-logo">R</div>
+          <button className="sk-rail-avatar" title={auth.user?.yourname || auth.user?.username || 'Profile'} aria-label="Profile" onClick={handleGoChat}>{avatarNode}</button>
+          <button className="sk-icon-btn sk-icon-btn-active" title="Chat" aria-label="Chat" onClick={handleGoChat}><Chats size={24} /></button>
           <button className="sk-icon-btn" title="New chat" aria-label="New chat" onClick={onNewChat}><Plus size={24} /></button>
           <div className="sk-rail-spacer" />
           <button className={showAuthTest ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Settings" aria-label="Settings" onClick={handleOpenSettings}><GearSix size={24} /></button>
@@ -306,9 +324,11 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
         {/* PANEL DESKTOP - CUMA BUAT AUTH, BUKAN TODAY */}
         {showList && <div className="sk-panel">{listContent}</div>}
 
-        {/* NAVBAR BAWAH MOBILE - TANPA CHAT ICON, TINGGAL + & GEAR */}
+        {/* NAVBAR BAWAH MOBILE - CHAT + PLUS + AVATAR + GEAR */}
         <div className="sk-bottom">
+          <button className="sk-bottom-btn sk-bottom-btn-active" aria-label="Chat" onClick={handleGoChat}><Chats size={26} /></button>
           <button className="sk-bottom-plus" aria-label="New chat" onClick={() => { onNewChat?.(); closeSheet() }}><Plus size={28} weight="bold" /></button>
+          <button className="sk-bottom-avatar" aria-label="Profile" onClick={handleGoChat}>{avatarNode}</button>
           <button className={showAuthTest ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={handleOpenSettings}><GearSix size={26} /></button>
         </div>
 
