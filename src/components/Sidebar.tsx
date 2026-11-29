@@ -25,7 +25,7 @@ export type SidebarProps = {
   onCloseMobile?: () => void
 }
 
-type AuthTestUser = { id: string; username?: string; yourname?: string; avatar?: string | null }
+type AuthTestUser = { id: string; username?: string; yourname?: string; avatar?: string | null; props?: Record<string, any> }
 type AuthTestState = {
   loading: boolean
   loggedIn: boolean
@@ -70,7 +70,7 @@ function readTokenSync(): { token: string | null; source: string } {
     const ss = sessionStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY_2)
     if (ss) return { token: ss, source: 'SESSIONSTORAGE' }
   } catch {}
-  return { token: null, source: 'KOSONG - semua tempat kosong' }
+  return { token: null, source: 'EMPTY - all locations empty' }
 }
 
 function saveTokenEverywhere(token: string) {
@@ -88,12 +88,19 @@ function saveTokenEverywhere(token: string) {
 function parseUser(token: string | null): AuthTestUser | null {
   if (!token) return null
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]))
-    const id = payload.properties?.id || payload.sub || payload.id || ''
-    const username = payload.properties?.username || payload.username || ''
-    const yourname = payload.properties?.yourname || payload.yourname || username || ''
-    const avatar = payload.properties?.avatar || payload.avatar || payload.properties?.avatar_url || payload.avatar_url || null
-    if (id || username) return { id: String(id), username, yourname, avatar }
+    const part = token.split('.')[1]
+    if (!part) return null
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4)
+    const payload = JSON.parse(atob(padded))
+    const p = payload.properties || payload || {}
+    const id = p.id || payload.sub || payload.id || ''
+    const username = p.username || ''
+    const yourname = p.yourname || p.name || username || ''
+    const avatar = p.avatar || p.avatar_url || null
+    if (id || username || Object.keys(p).length > 0) {
+      return { id: String(id), username, yourname, avatar, props: p }
+    }
   } catch {}
   return null
 }
@@ -121,10 +128,8 @@ function SidebarStyles() {
       .sk-icon-btn:hover { background: #1a1a1a; }
       .sk-icon-btn-active { background: #1a1a1a; }
       .sk-rail-spacer { flex: 1; }
-      /* TOMBOL BRAIN BIRU - SAMA PERSIS SAMA .pg-fab DI app/page */
       .sk-plus-btn { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: none; border-radius: 999px; cursor: pointer; color: #fff; background: radial-gradient(circle at 30% 25%, #BFE9FF 0%, #00C6FF 28%, #4248C7 62%, #15166F 100%); box-shadow: 0 8px 24px rgba(0,198,255,0.45), inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -6px 12px rgba(21,22,111,0.6); }
       .sk-plus-btn:hover { filter: brightness(1.08); }
-      /* AVATAR FOTO USER AKTIF - DI BAWAH GEAR, BUKAN ICON, BUKAN R */
       .sk-rail-avatar { width: 40px; height: 40px; border-radius: 999px; background: #262626; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; margin-top: 8px; overflow: hidden; flex-shrink: 0; border: none; cursor: pointer; padding: 0; }
       .sk-rail-avatar img { width: 100%; height: 100%; object-fit: cover; }
       .sk-rail-avatar-active { outline: 2px solid #fff; outline-offset: 2px; }
@@ -266,18 +271,10 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
   }
 
   const closeSheet = () => { setShowList(false); setShowAuthTest(false) }
-
-  // CHAT ICON = RENDER app/page
   const handleGoChat = () => { closeSheet(); router.push('/') }
-
-  // GEAR = RENDER app/settings/page
   const handleOpenSettings = () => { closeSheet(); router.push('/settings') }
-
-  // AVATAR = POPUP SESSION - PINDAHAN DARI GEAR YANG LAMA
-  // Klik avatar -> buka panel/sheet Auth Test (session user aktif), BUKAN ke /settings
   const handleAvatar = () => { setShowAuthTest(true); setShowList(true); refreshAuth() }
 
-  // AVATAR = FOTO USER AKTIF DARI SESSION, BUKAN ICON, BUKAN R
   const avatarNode = auth.user?.avatar ? (
     <img src={auth.user.avatar} alt={auth.user.yourname || auth.user.username || 'User'} />
   ) : (
@@ -297,19 +294,23 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
           <div className="sk-auth-row">
             <div className="sk-auth-avatar">{auth.user?.avatar ? <img src={auth.user.avatar} alt="" /> : (auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || '?')}</div>
             <div style={{ minWidth: 0 }}>
-              <div className="sk-auth-name">{auth.user?.yourname || auth.user?.username || (auth.loggedIn ? 'Login (token ke-tangkep)' : 'Belum login')}</div>
+              <div className="sk-auth-name">{auth.user?.yourname || auth.user?.username || (auth.loggedIn ? 'Logged in (token captured)' : 'Not logged in')}</div>
               <div className="sk-auth-username">{auth.user ? `@${auth.user.username || '-'}` : '—'}</div>
             </div>
           </div>
-          <div className="sk-auth-kv"><span>Status</span><span className={auth.loggedIn ? 'sk-auth-ok' : 'sk-auth-fail'}>{auth.loggedIn ? 'LOGIN' : 'BELUM LOGIN'}</span></div>
-          <div className="sk-auth-kv"><span>Session</span><span className={auth.hasSession ? 'sk-auth-ok' : 'sk-auth-fail'}>{auth.hasSession ? 'ADA' : 'KOSONG'}</span></div>
-          <div className="sk-auth-kv"><span>Sumber</span><span>{auth.source}</span></div>
-          <div className="sk-auth-kv"><span>URL saat ini</span><span style={{ fontSize: 10 }}>{typeof window !== 'undefined' ? window.location.href : '-'}</span></div>
+          <div className="sk-auth-kv"><span>Status</span><span className={auth.loggedIn ? 'sk-auth-ok' : 'sk-auth-fail'}>{auth.loggedIn ? 'LOGGED IN' : 'NOT LOGGED IN'}</span></div>
+          <div className="sk-auth-kv"><span>Session</span><span className={auth.hasSession ? 'sk-auth-ok' : 'sk-auth-fail'}>{auth.hasSession ? 'ACTIVE' : 'EMPTY'}</span></div>
+          <div className="sk-auth-kv"><span>Source</span><span>{auth.source}</span></div>
+          <div className="sk-auth-kv"><span>Current URL</span><span style={{ fontSize: 10 }}>{typeof window !== 'undefined' ? window.location.href : '-'}</span></div>
           <div className="sk-auth-kv"><span>Token</span><span>{auth.code ? `${auth.code.slice(0, 8)}...${auth.code.slice(-4)}` : '-'}</span></div>
+          <div className="sk-auth-kv"><span>Full Token</span><span style={{ fontSize: 10, wordBreak: 'break-all' }}>{auth.code || '-'}</span></div>
           <div className="sk-auth-kv"><span>ID</span><span>{auth.user?.id || '-'}</span></div>
+          {auth.user?.props && Object.entries(auth.user.props).map(([k, v]) => (
+            <div key={k} className="sk-auth-kv"><span>{k}</span><span style={{ fontSize: 10, wordBreak: 'break-all' }}>{typeof v === 'object' ? JSON.stringify(v) : String(v ?? '-')}</span></div>
+          ))}
           <div className="sk-auth-kv"><span>Last check</span><span>{auth.lastChecked}</span></div>
-          <button className="sk-btn" style={{ width: '100%', marginTop: 8 }} onClick={refreshAuth}>Cek ulang</button>
-          {auth.loggedIn && (<button className="sk-btn sk-btn-danger" style={{ width: '100%', marginTop: 8 }} onClick={handleLogout}>Logout / Hapus Token</button>)}
+          <button className="sk-btn" style={{ width: '100%', marginTop: 8 }} onClick={refreshAuth}>Recheck</button>
+          {auth.loggedIn && (<button className="sk-btn sk-btn-danger" style={{ width: '100%', marginTop: 8 }} onClick={handleLogout}>Logout / Clear Token</button>)}
         </>
       )}
     </div>
@@ -325,7 +326,6 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     <>
       <SidebarStyles />
       <div className="sk-shell">
-        {/* RAIL DESKTOP */}
         <div className="sk-rail">
           <button className={isChat ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Chat" aria-label="Chat" onClick={handleGoChat}><Chats size={24} /></button>
           <button className="sk-plus-btn" title="New chat" aria-label="New chat" onClick={onNewChat}><Brain size={28} weight="fill" /></button>
@@ -333,19 +333,13 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
           <button className={isSettings ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Settings" aria-label="Settings" onClick={handleOpenSettings}><GearSix size={24} /></button>
           <button className={showAuthTest ? 'sk-rail-avatar sk-rail-avatar-active' : 'sk-rail-avatar'} title={auth.user?.yourname || auth.user?.username || 'Profile'} aria-label="Profile" onClick={handleAvatar}>{avatarNode}</button>
         </div>
-
-        {/* PANEL DESKTOP - CUMA BUAT AUTH, BUKAN TODAY */}
         {showList && <div className="sk-panel">{listContent}</div>}
-
-        {/* NAVBAR BAWAH MOBILE */}
         <div className="sk-bottom">
           <button className={isChat ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Chat" onClick={handleGoChat}><Chats size={26} /></button>
           <button className="sk-bottom-plus" aria-label="New chat" onClick={() => { onNewChat?.(); closeSheet() }}><Brain size={28} weight="fill" /></button>
           <button className={isSettings ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={handleOpenSettings}><GearSix size={26} /></button>
           <button className={showAuthTest ? 'sk-bottom-avatar sk-bottom-avatar-active' : 'sk-bottom-avatar'} aria-label="Profile" onClick={handleAvatar}>{avatarNode}</button>
         </div>
-
-        {/* SHEET MOBILE - POPUP SESSION DARI AVATAR */}
         {showList && (<><div className="sk-sheet-mask" onClick={closeSheet} /><div className="sk-sheet">{listContent}</div></>)}
       </div>
     </>
