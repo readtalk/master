@@ -1,25 +1,22 @@
 'use client'
+
 import { useState } from 'react'
 import { Copy, Check } from '@phosphor-icons/react'
 
-
 export function highlightCode(code: string) {
-  const parts = code.split(/(\/\/.*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|<![A-Z]+[^>]*>|<\/?[a-zA-Z][^>]*>|\b(?:const|let|var|return|if|else|throw|new|async|await|function|export|default|import|from|for|while)\b|\b(?:string|number|boolean|Promise|true|false|null)\b)/g)
+  const parts = code.split(/(\/\/.*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|<![A-Z]+[^>]*>|<\/?[a-zA-Z][^>]*>|\b(?:const|let|var|return|if|else|throw|new|async|await|function|export|default|import|from|for|while)\b|\b(?:string|number|boolean|Promise|true|false|null)\b|@[a-zA-Z-]+)/g)
   return parts.map((p, i) => {
     if (!p) return null
-    
     if (/^(const|let|var|return|if|else|throw|new|async|await|function|export|default|import|from|for|while)$/.test(p))
       return <span key={i} style={{ color: '#c678dd' }}>{p}</span>
-    
     if ((p.startsWith('"') && p.endsWith('"')) || (p.startsWith("'") && p.endsWith("'")) || (p.startsWith('`') && p.endsWith('`')))
       return <span key={i} style={{ color: '#98c379' }}>{p}</span>
-    
     if (p.startsWith('//') || p.startsWith('/*') || p.startsWith('<!--'))
       return <span key={i} style={{ color: '#5c6370', fontStyle: 'italic' }}>{p}</span>
-    
     if (p.startsWith('<!') || p.startsWith('<'))
       return <span key={i} style={{ color: '#61afef' }}>{p}</span>
-    
+    if (p.startsWith('@'))
+      return <span key={i} style={{ color: '#e5c07b' }}>{p}</span>
     if (/^(string|number|boolean|Promise|true|false|null)$/.test(p))
       return <span key={i} style={{ color: '#56b6c2' }}>{p}</span>
     return <span key={i}>{p}</span>
@@ -42,8 +39,7 @@ function CodeBlock({ lang, code }: { lang: string, code: string }) {
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
-  
-  const displayLang = lang !== 'code' ? lang : code.trim().startsWith('<!DOCTYPE') || code.includes('<html') ? 'html' : code.includes('function') || code.includes('const ') ? 'javascript' : 'code'
+  const displayLang = lang !== 'code' ? lang : code.trim().startsWith('<!DOCTYPE') || code.includes('<html') ? 'html' : code.includes('import ') || code.includes('const ') ? 'javascript' : code.includes('@tailwind') ? 'css' : 'code'
   return (
     <div className="sk-code">
       <div className="sk-code-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -52,33 +48,43 @@ function CodeBlock({ lang, code }: { lang: string, code: string }) {
           {copied ? <Check size={16} weight="bold" /> : <Copy size={16} />}
         </button>
       </div>
-      <pre style={{ overflowX: 'auto', whiteSpace: 'pre' }}>{highlightCode(code)}</pre>
+      <pre style={{ overflowX: 'auto', whiteSpace: 'pre', margin: 0 }}>{highlightCode(code)}</pre>
     </div>
   )
 }
 
 export function Markdown({ text }: { text: string }) {
-  const openCount = (text.match(/```/g) || []).length
-  const safeText = openCount % 2 === 1 ? text + '\n```' : text
-  const parts = safeText.split(/(```[\s\S]*?```)/g)
-  return (
-    <>
-      {parts.map((part, i) => {
-        if (part.startsWith('```')) {
-          const match = part.match(/```(\w*)\n([\s\S]*?)```/)
-          const lang = match?.[1] || 'code'
-          const code = match?.[2] || ''
-          return <CodeBlock key={i} lang={lang} code={code} />
-        }
-        return part.split('\n').map((line, j) => {
-          if (line.startsWith('### ')) return <h4 key={j}>{renderInline(line.slice(4))}</h4>
-          if (line.startsWith('## ')) return <h3 key={j}>{renderInline(line.slice(3))}</h3>
-          if (line.startsWith('# ')) return <h2 key={j}>{renderInline(line.slice(2))}</h2>
-          if (line.startsWith('- ') || line.startsWith('* ')) return <li key={j} style={{ marginLeft: 16 }}>{renderInline(line.slice(2))}</li>
-          if (!line.trim()) return <br key={j} />
-          return <p key={j} style={{ margin: '0 0 8px' }}>{renderInline(line)}</p>
-        })
-      })}
-    </>
-  )
+  
+  const normalized = text.replace(/``(?!`)/g, '```')
+  const lines = normalized.split('\n')
+  const out: React.ReactNode[] = []
+  let i = 0
+  let key = 0
+  while (i < lines.length) {
+    const line = lines[i]
+    const open = line.match(/^\s*```(\w*)\s*(.*)$/)
+    if (open) {
+      const lang = open[1] || 'code'
+      let codeLines: string[] = []
+      
+      if (open[2]) codeLines.push(open[2])
+      i++
+      while (i < lines.length && !lines[i].match(/^\s*```/)) {
+        codeLines.push(lines[i])
+        i++
+      }
+      
+      if (i < lines.length) i++
+      out.push(<CodeBlock key={key++} lang={lang} code={codeLines.join('\n')} />)
+      continue
+    }
+    if (line.startsWith('### ')) out.push(<h4 key={key++}>{renderInline(line.slice(4))}</h4>)
+    else if (line.startsWith('## ')) out.push(<h3 key={key++}>{renderInline(line.slice(3))}</h3>)
+    else if (line.startsWith('# ')) out.push(<h2 key={key++}>{renderInline(line.slice(2))}</h2>)
+    else if (line.startsWith('- ') || line.startsWith('* ')) out.push(<li key={key++} style={{ marginLeft: 16 }}>{renderInline(line.slice(2))}</li>)
+    else if (!line.trim()) out.push(<br key={key++} />)
+    else out.push(<p key={key++} style={{ margin: '0 0 8px' }}>{renderInline(line)}</p>)
+    i++
+  }
+  return <>{out}</>
 }
