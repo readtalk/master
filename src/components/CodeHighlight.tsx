@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { Copy, Check } from '@phosphor-icons/react'
 
-// Semua alias bahasa -> nama resmi
 const LANG_ALIASES: Record<string, string> = {
   js: 'javascript', jsx: 'javascript', mjs: 'javascript', cjs: 'javascript',
   ts: 'typescript', tsx: 'typescript',
@@ -26,51 +25,34 @@ function normalizeLang(raw: string) {
   return LANG_ALIASES[l] || l
 }
 
-// Tebak bahasa kalau AI lupa nulis ```python dll
 function detectLang(code: string): string {
   const c = code.trim()
   if (c.startsWith('<!DOCTYPE') || c.startsWith('<html') || c.startsWith('<div') || c.startsWith('<')) return 'html'
   if (c.startsWith('<?php')) return 'php'
   if (/^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE TABLE)\b/i.test(c)) return 'sql'
-  if (/^\s*(def |import |from .* import|print\(|class .*:/m.test(c) && /:\s*$/.test(c.split('\n')[0] || '')) return 'python'
   if (/^\s*(def |print\(|import numpy|import pandas)/m.test(c)) return 'python'
   if (/^\s*package\s+\w+|^\s*func\s+\w+\(/m.test(c)) return 'go'
   if (/^\s*fn\s+\w+\(|let mut |println!\(/m.test(c)) return 'rust'
-  if (/^\s*(public class|private |public static void main)/m.test(c)) return 'java'
+  if (/^\s*(public class|public static void main)/m.test(c)) return 'java'
   if (/^\s*#include|^\s*int main/m.test(c)) return 'c'
-  if (/^\s*(using System|namespace |public class)/m.test(c)) return 'c#'
+  if (/^\s*(using System|namespace )/m.test(c)) return 'c#'
   if (/^\s*\$|^\s*echo |^\s*#!/m.test(c)) return 'bash'
   if (/^\s*@tailwind|^\s*[.#][\w-]+\s*\{|^\s*@media/m.test(c)) return 'css'
   if (/^\s*\{/.test(c) && c.includes('"')) return 'json'
   if (/^\s*(func |let |var |import React|export (default )?function|const .* =)/m.test(c)) return 'javascript'
-  if (/^\s*(func |let |var |guard |struct )/m.test(c)) return 'swift'
-  if (/^\s*(fun |val |var )/m.test(c)) return 'kotlin'
   return 'code'
 }
 
-const KEYWORDS = [
-  // JS/TS/Java/C/C++/C#/Go/Rust/PHP/Kotlin/Swift/Dart
-  'const', 'let', 'var', 'function', 'return', 'if', 'else', 'elif', 'for', 'while', 'do', 'switch', 'case', 'break', 'continue',
-  'new', 'delete', 'typeof', 'instanceof', 'in', 'of', 'try', 'catch', 'finally', 'throw', 'throws', 'async', 'await',
-  'export', 'default', 'import', 'from', 'as', 'class', 'extends', 'implements', 'interface', 'enum', 'type', 'namespace',
-  'public', 'private', 'protected', 'static', 'final', 'abstract', 'virtual', 'override', 'void', 'int', 'float', 'double',
-  'string', 'boolean', 'bool', 'char', 'long', 'short', 'byte', 'null', 'undefined', 'true', 'false', 'this', 'super',
-  'self', 'nil', 'None', 'True', 'False', 'lambda', 'def', 'pass', 'global', 'nonlocal', 'with', 'yield', 'asyncio',
-  'func', 'package', 'go', 'defer', 'chan', 'map', 'struct', 'fn', 'mut', 'impl', 'trait', 'pub', 'mod', 'use', 'match',
-  'echo', 'print', 'println', 'printf', 'include', 'require', 'namespace', 'end', 'begin', 'puts', 'gets',
-  'SELECT', 'FROM', 'WHERE', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'TABLE', 'JOIN', 'LEFT', 'RIGHT', 'INNER', 'ON', 'AND', 'OR', 'NOT', 'NULL',
-  'val', 'fun', 'guard', 'let', 'var', 'struct', 'protocol', 'extension',
-].join('|')
+
+const SPLIT_RE = /(#.*|\/\/.*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|<![A-Z]+[^>]*>|<\/?[a-zA-Z][^>]*>|\b(?:const|let|var|function|return|if|else|elif|for|while|do|switch|case|break|continue|new|delete|typeof|instanceof|in|of|try|catch|finally|throw|throws|async|await|export|default|import|from|as|class|extends|implements|interface|enum|type|namespace|public|private|protected|static|final|abstract|virtual|override|void|int|float|double|string|boolean|bool|char|long|short|byte|null|undefined|true|false|this|super|self|nil|None|True|False|lambda|def|pass|global|with|yield|func|package|go|defer|chan|map|struct|fn|mut|impl|trait|pub|mod|use|match|echo|print|println|printf|include|require|end|begin|puts|gets|SELECT|FROM|WHERE|INSERT|UPDATE|DELETE|CREATE|TABLE|JOIN|LEFT|RIGHT|INNER|ON|AND|OR|NOT|NULL|val|fun|guard|protocol|extension)\b|\b\d+(?:\.\d+)?\b|@[a-zA-Z_][\w-]*|\$[a-zA-Z_][\w]*)/g
+
+const KEYWORD_RE = /^(const|let|var|function|return|if|else|elif|for|while|do|switch|case|break|continue|new|delete|typeof|instanceof|in|of|try|catch|finally|throw|throws|async|await|export|default|import|from|as|class|extends|implements|interface|enum|type|namespace|public|private|protected|static|final|abstract|virtual|override|void|int|float|double|string|boolean|bool|char|long|short|byte|null|undefined|true|false|this|super|self|nil|None|True|False|lambda|def|pass|global|with|yield|func|package|go|defer|chan|map|struct|fn|mut|impl|trait|pub|mod|use|match|echo|print|println|printf|include|require|end|begin|puts|gets|SELECT|FROM|WHERE|INSERT|UPDATE|DELETE|CREATE|TABLE|JOIN|LEFT|RIGHT|INNER|ON|AND|OR|NOT|NULL|val|fun|guard|protocol|extension)$/
 
 export function highlightCode(code: string) {
-  const pattern = new RegExp(
-    `(#.*|\\/\\/.*|\\/\\*[\\s\\S]*?\\*\\/|<!-- [\\s\\S]*? -->|"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*'|\`(?:[^\`\\\\]|\\\\.)*\`|<! [A-Z]+[^>]*>|<\\/?[a-zA-Z][^>]*>|\\b(?:${KEYWORDS})\\b|\\b\\d+(?:\\.\\d+)?\\b|@[a-zA-Z_][\\w-]*|#[a-zA-Z_][\\w-]*|\\$[a-zA-Z_][\\w]*)`,
-    'g'
-  )
-  const parts = code.split(pattern)
+  const parts = code.split(SPLIT_RE)
   return parts.map((p, i) => {
     if (!p) return null
-    if (new RegExp(`^(${KEYWORDS})$`).test(p))
+    if (KEYWORD_RE.test(p))
       return <span key={i} style={{ color: '#c678dd' }}>{p}</span>
     if ((p.startsWith('"') && p.endsWith('"')) || (p.startsWith("'") && p.endsWith("'")) || (p.startsWith('`') && p.endsWith('`')))
       return <span key={i} style={{ color: '#98c379' }}>{p}</span>
@@ -130,7 +112,6 @@ export function Markdown({ text }: { text: string }) {
       let codeLines: string[] = []
       if (open[2] && !open[2].match(/^```/)) codeLines.push(open[2])
       i++
-      // Buang pagar dobel ```python / ```javascript yang nyangkut
       if (i < lines.length && lines[i].match(/^\s*```[\w+#-]*\s*$/)) {
         const next = lines[i + 1] || ''
         if (next.trim() && !next.match(/^\s*```/)) i++
