@@ -27,16 +27,17 @@ export default function Home() {
 
         /* TULANG DALAM - MENIRU CONTOH */
         .pg-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
-        .pg-topbar { display: none; }
+
+        /* HEADER - SEKARANG MUNCUL DI SEMUA UKURAN, BUKAN CUMA HP */
+        .pg-topbar { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 14px 16px 10px; background: #000; z-index: 10; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .pg-dotthree { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
+
         /* INI DOANG YANG KE-SCROLL, SAMA KAYAK CONTOH */
         .pg-list { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; padding-bottom: 20px; }
         .pg-section { padding: 2px 10px 8px; font-size: 12px; color: #888; }
         .pg-fab { display: none; }
-        .pg-dotthree { display: none; }
         @media (max-width: 768px) {
-          /* HEADER JADI flex-none, BUKAN sticky LAGI - PERSIS CONTOH */
-          .pg-topbar { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 12px 12px 8px; background: #000; z-index: 10; }
-          .pg-dotthree { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
+          .pg-topbar { padding: 12px 12px 8px; border-bottom: none; }
           .pg-fab {
             display: flex; align-items: center; justify-content: center;
             position: fixed; right: 16px; bottom: 80px; z-index: 55;
