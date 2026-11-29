@@ -12,7 +12,7 @@ import { DUMMY_AI_CODE, DUMMY_AI_INTRO, DUMMY_AI_OUTRO, DUMMY_USER_MESSAGE, type
 import { highlightCode } from '../components/CodeHighlight'
 import './styles.css'
 
-// BUJUK: bungkus biar useSearchParams gak bikin build gagal
+// BUJUK 1: bungkus biar useSearchParams gak bikin build gagal
 export default function Page() {
   return (
     <Suspense>
@@ -22,7 +22,7 @@ export default function Page() {
 }
 
 function Home() {
-  // BUJUK: dengerin tamu dari istri muda
+  // BUJUK 2: dengerin tamu dari istri muda
   const searchParams = useSearchParams()
   const incomingId = searchParams.get('id')
   const isFromMuda = searchParams.get('from') === 'muda'
@@ -86,7 +86,7 @@ function Home() {
 
   const showToastMessage = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2200) }
 
-  // BUJUK: sambut tamu dari istri muda, jangan kaget
+  // BUJUK 3: sambut tamu, jangan kaget. Gak ngubah Sidebar / streaming / highlightCode
   useEffect(() => {
     if (!incomingId) return
     setActiveId(incomingId)
