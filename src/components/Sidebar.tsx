@@ -10,7 +10,6 @@ import {
   PencilSimple,
   Plus,
   Trash,
-  User,
 } from '@phosphor-icons/react'
 
 export type Session = { id: string; title: string }
@@ -93,7 +92,7 @@ function parseUser(token: string | null): AuthTestUser | null {
     const id = payload.properties?.id || payload.sub || payload.id || ''
     const username = payload.properties?.username || payload.username || ''
     const yourname = payload.properties?.yourname || payload.yourname || username || ''
-    const avatar = payload.properties?.avatar || payload.avatar || payload.properties?.avatar_url || null
+    const avatar = payload.properties?.avatar || payload.avatar || payload.properties?.avatar_url || payload.avatar_url || null
     if (id || username) return { id: String(id), username, yourname, avatar }
   } catch {}
   return null
@@ -118,13 +117,13 @@ function SidebarStyles() {
     <style>{`
       .sk-shell { display: flex; height: 100%; background: #000; color: #fff; }
       .sk-rail { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 72px; height: 100%; padding: 12px 0; background: #000; border-right: 1px solid rgba(255,255,255,0.1); }
-      /* AVATAR GANTIN LOGO R - DARI SESSION USER AKTIF, BUKAN PLACEHOLDER R */
-      .sk-rail-avatar { width: 40px; height: 40px; border-radius: 999px; background: #262626; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; margin-bottom: 12px; overflow: hidden; flex-shrink: 0; border: none; cursor: pointer; padding: 0; }
-      .sk-rail-avatar img { width: 100%; height: 100%; object-fit: cover; }
       .sk-icon-btn { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: none; border-radius: 14px; background: transparent; color: #fff; cursor: pointer; }
       .sk-icon-btn:hover { background: #1a1a1a; }
       .sk-icon-btn-active { background: #1a1a1a; }
       .sk-rail-spacer { flex: 1; }
+      /* AVATAR FOTO USER AKTIF - DI BAWAH GEAR, BUKAN ICON, BUKAN R */
+      .sk-rail-avatar { width: 40px; height: 40px; border-radius: 999px; background: #262626; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; margin-top: 8px; overflow: hidden; flex-shrink: 0; border: none; cursor: pointer; padding: 0; }
+      .sk-rail-avatar img { width: 100%; height: 100%; object-fit: cover; }
       .sk-panel { width: 260px; height: 100%; background: #000; border-right: 1px solid rgba(255,255,255,0.1); padding: 16px 12px; box-sizing: border-box; overflow-y: auto; }
       .sk-item { position: relative; display: flex; align-items: center; box-sizing: border-box; height: 40px; padding: 6px 6px 6px 10px; border-radius: 12px; font-size: 14px; line-height: 22px; color: #fff; cursor: pointer; }
       .sk-item-active { background-color: #1a1a1a; }
@@ -268,10 +267,12 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
   // CHAT ICON = RENDER app/page
   const handleGoChat = () => { closeSheet(); router.push('/') }
 
-  // AVATAR DARI SESSION USER AKTIF - BUKAN R PLACEHOLDER
-  const avatarNode = auth.user?.avatar
-    ? <img src={auth.user.avatar} alt={auth.user.yourname || auth.user.username || 'User'} />
-    : auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || <User size={20} />
+  // AVATAR = FOTO USER AKTIF DARI SESSION, BUKAN ICON, BUKAN R
+  const avatarNode = auth.user?.avatar ? (
+    <img src={auth.user.avatar} alt={auth.user.yourname || auth.user.username || 'User'} />
+  ) : (
+    <span>{auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || '?'}</span>
+  )
 
   const authTestContent = (
     <div className="sk-auth-test">
@@ -312,24 +313,24 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     <>
       <SidebarStyles />
       <div className="sk-shell">
-        {/* RAIL DESKTOP - R DIBUANG, GANTI AVATAR + CHAT ICON */}
+        {/* RAIL DESKTOP - R DIBUANG, CHAT + PLUS + GEAR + FOTO AVATAR DI BAWAH GEAR */}
         <div className="sk-rail">
-          <button className="sk-rail-avatar" title={auth.user?.yourname || auth.user?.username || 'Profile'} aria-label="Profile" onClick={handleGoChat}>{avatarNode}</button>
           <button className="sk-icon-btn sk-icon-btn-active" title="Chat" aria-label="Chat" onClick={handleGoChat}><Chats size={24} /></button>
           <button className="sk-icon-btn" title="New chat" aria-label="New chat" onClick={onNewChat}><Plus size={24} /></button>
           <div className="sk-rail-spacer" />
           <button className={showAuthTest ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Settings" aria-label="Settings" onClick={handleOpenSettings}><GearSix size={24} /></button>
+          <button className="sk-rail-avatar" title={auth.user?.yourname || auth.user?.username || 'Profile'} aria-label="Profile" onClick={handleGoChat}>{avatarNode}</button>
         </div>
 
         {/* PANEL DESKTOP - CUMA BUAT AUTH, BUKAN TODAY */}
         {showList && <div className="sk-panel">{listContent}</div>}
 
-        {/* NAVBAR BAWAH MOBILE - CHAT + PLUS + AVATAR + GEAR */}
+        {/* NAVBAR BAWAH MOBILE - CHAT + PLUS + GEAR + FOTO AVATAR */}
         <div className="sk-bottom">
           <button className="sk-bottom-btn sk-bottom-btn-active" aria-label="Chat" onClick={handleGoChat}><Chats size={26} /></button>
           <button className="sk-bottom-plus" aria-label="New chat" onClick={() => { onNewChat?.(); closeSheet() }}><Plus size={28} weight="bold" /></button>
-          <button className="sk-bottom-avatar" aria-label="Profile" onClick={handleGoChat}>{avatarNode}</button>
           <button className={showAuthTest ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={handleOpenSettings}><GearSix size={26} /></button>
+          <button className="sk-bottom-avatar" aria-label="Profile" onClick={handleGoChat}>{avatarNode}</button>
         </div>
 
         {/* SHEET MOBILE - KAYAK DI SCREENSHOT LU */}
