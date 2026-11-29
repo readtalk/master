@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import {
   ArrowCounterClockwise, ArrowUp, Atom, Copy, GearSix, Globe, List,
   MagnifyingGlass, Microphone, Paperclip, PlusCircle, ShareNetwork,
@@ -11,8 +12,22 @@ import { DUMMY_AI_CODE, DUMMY_AI_INTRO, DUMMY_AI_OUTRO, DUMMY_USER_MESSAGE, type
 import { highlightCode } from '../components/CodeHighlight'
 import './styles.css'
 
-export default function Home() {
-  
+// BUJUK: bungkus biar useSearchParams gak bikin build gagal
+export default function Page() {
+  return (
+    <Suspense>
+      <Home />
+    </Suspense>
+  )
+}
+
+function Home() {
+  // BUJUK: dengerin tamu dari istri muda
+  const searchParams = useSearchParams()
+  const incomingId = searchParams.get('id')
+  const isFromMuda = searchParams.get('from') === 'muda'
+  const isNew = searchParams.get('new') === '1'
+
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   )
@@ -70,6 +85,18 @@ export default function Home() {
   }, [hasMessages])
 
   const showToastMessage = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2200) }
+
+  // BUJUK: sambut tamu dari istri muda, jangan kaget
+  useEffect(() => {
+    if (!incomingId) return
+    setActiveId(incomingId)
+    setSessions((prev) => prev.some((s) => s.id === incomingId) ? prev : [{ id: incomingId, title: isNew ? 'Chat baru' : 'New chat' }, ...prev])
+    if (isNew) setHasMessages(false)
+    else setHasMessages(true)
+    if (isMobile) setMobileView('chat')
+    if (isFromMuda) showToastMessage('Selamat datang di rumah ratu')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingId, isNew, isFromMuda])
 
   const handleNewChat = () => {
     setSessions([{ id: '1', title: 'New chat' }]); setActiveId('1'); setHasMessages(false)
@@ -141,8 +168,6 @@ export default function Home() {
               </div>
             )}
           </div>
-
-          
           <div className="sk-content">
             {!hasMessages ? (
               <div className="sk-column sk-wrap sk-wrap-welcome">
@@ -174,7 +199,6 @@ export default function Home() {
               </div>
             )}
           </div>
-        
           <div className="sk-column sk-composer">
             <div className="sk-input-box">
               <textarea className="sk-input" rows={2} placeholder="Enter a message" value={inputValue} onChange={(e) => setInputValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }} />
