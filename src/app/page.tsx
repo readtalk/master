@@ -1,20 +1,27 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Sidebar, SessionItem } from '@/components/Sidebar'
 import type { Session } from '@/components/Sidebar'
-import { DotsThree, Brain } from '@phosphor-icons/react'
+import { DotsThree, Brain, GearSix } from '@phosphor-icons/react'
 
 export default function Home() {
+  const router = useRouter()
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeId, setActiveId] = useState('')
   const [collapsed, setCollapsed] = useState(false)
-  const [showSettings, setShowSettings] = useState(false)
+  const [showDotMenu, setShowDotMenu] = useState(false)
 
   const handleNewChat = () => {
     const id = String(Date.now())
     setSessions((s) => [{ id, title: 'Chat baru' }, ...s])
     setActiveId(id)
+  }
+
+  const goSettings = () => {
+    setShowDotMenu(false)
+    router.push('/settings')
   }
 
   return (
@@ -29,6 +36,12 @@ export default function Home() {
         /* HEADER - SEKARANG MUNCUL DI SEMUA UKURAN, BUKAN CUMA HP */
         .pg-topbar { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 14px 16px 10px; background: #000; z-index: 10; border-bottom: 1px solid rgba(255,255,255,0.08); }
         .pg-dotthree { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
+        .pg-dotthree:hover { background: #1a1a1a; }
+        .pg-dot-wrap { position: relative; }
+        .pg-dot-menu { position: absolute; right: 0; top: 52px; z-index: 100; min-width: 180px; background: #111; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); padding: 6px; display: flex; flex-direction: column; }
+        .pg-dot-item { display: flex; align-items: center; gap: 8px; border: none; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #fff; }
+        .pg-dot-item:hover { background: #1a1a1a; }
+        .pg-dot-mask { position: fixed; inset: 0; z-index: 99; background: transparent; }
 
         /* INI DOANG YANG KE-SCROLL, SAMA KAYAK CONTOH */
         .pg-list { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; padding-bottom: 20px; }
@@ -56,16 +69,28 @@ export default function Home() {
             onSelect={setActiveId}
             onNewChat={handleNewChat}
             onCollapse={() => setCollapsed(true)}
-            onOpenSettings={() => setShowSettings(true)}
+            onOpenSettings={goSettings}
           />
         )}
 
         <div className="pg-main">
           <div className="pg-topbar">
             <div style={{ fontSize: 18, fontWeight: 700 }}>READTalk</div>
-            <button className="pg-dotthree" aria-label="Settings" onClick={() => setShowSettings(true)}>
-              <DotsThree size={28} weight="bold" />
-            </button>
+            <div className="pg-dot-wrap">
+              <button className="pg-dotthree" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
+                <DotsThree size={28} weight="bold" />
+              </button>
+              {showDotMenu && (
+                <>
+                  <div className="pg-dot-mask" onClick={() => setShowDotMenu(false)} />
+                  <div className="pg-dot-menu">
+                    <button className="pg-dot-item" onClick={goSettings}>
+                      <GearSix size={18} /> Settings
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="pg-list">
@@ -84,16 +109,6 @@ export default function Home() {
           <button className="pg-fab" aria-label="Anna Laura AI" onClick={handleNewChat}>
             <Brain size={28} weight="fill" />
           </button>
-
-          {showSettings && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }} onClick={() => setShowSettings(false)}>
-              <div style={{ background: '#111', borderRadius: 16, padding: 18, width: 'min(420px, 90vw)' }} onClick={(e) => e.stopPropagation()}>
-                <h3 style={{ margin: '0 0 8px' }}>Settings</h3>
-                <p style={{ fontSize: 14, color: '#888', margin: 0 }}>Placeholder - nanti nyambung ke Auth.tsx + Anna Laura AI.</p>
-                <button onClick={() => setShowSettings(false)} style={{ marginTop: 16, background: '#1a1a1a', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 999, padding: '7px 12px', cursor: 'pointer' }}>Tutup</button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </>
