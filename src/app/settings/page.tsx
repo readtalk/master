@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { Sidebar, SessionItem } from '@/components/Sidebar'
+import type { Session } from '@/components/Sidebar'
 import {
   ArrowLeft,
   ArrowsClockwise,
@@ -99,6 +101,18 @@ export default function SettingsPage() {
   const router = useRouter()
   const [auth, setAuth] = useState<AuthTestState>(() => getInitialAuth())
 
+  // SAMA KAYAK app/page - BIAR KEMBAR, SIDEBAR BUTUH INI
+  const [sessions, setSessions] = useState<Session[]>([{ id: '1', title: 'Chat baru' }])
+  const [activeId, setActiveId] = useState('1')
+  const [collapsed, setCollapsed] = useState(false)
+
+  const handleNewChat = () => {
+    const id = String(Date.now())
+    setSessions((s) => [{ id, title: 'Chat baru' }, ...s])
+    setActiveId(id)
+    router.push('/')
+  }
+
   const refreshAuth = useCallback(() => {
     const { token, source } = readTokenSync()
     if (token && typeof window !== 'undefined') {
@@ -130,16 +144,17 @@ export default function SettingsPage() {
   return (
     <>
       <style>{`
-        /* PENYERAGAMAN TULANG - SAMA PERSIS KAYAK app/page TERBARU */
-        /* TULANG LUAR - MIRIP pg-shell, TAPI MANDIRI, GAK NEBENG SIDEBAR */
-        .st-page { display: flex; flex-direction: column; width: 100%; height: 100dvh; min-height: 0; background: #000; color: #fff; overflow: hidden; box-sizing: border-box; }
-        /* HEADER - SAMA KAYAK pg-topbar TERBARU: MUNCUL DI HP + DESKTOP, flex-none, DIEM */
+        /* KEMBARAN pg-shell - TULANG LUAR, JANGAN DIUBAH */
+        .st-shell { display: flex; width: 100%; height: 100dvh; background: #000; color: #fff; overflow: hidden; }
+        /* KEMBARAN pg-main - TULANG DALAM */
+        .st-page { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; background: #000; color: #fff; }
+        /* KEMBARAN pg-topbar - HEADER DIEM DI HP + DESKTOP */
         .st-header { display: flex; flex: none; align-items: center; gap: 12px; padding: 14px 16px 10px; background: #000; border-bottom: 1px solid rgba(255,255,255,0.08); z-index: 10; }
         .st-back { width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .st-back:hover { background: #1a1a1a; }
         .st-title { flex: 1; font-size: 18px; font-weight: 700; }
-        /* TULANG DALAM - SAMA KAYAK pg-list: INI DOANG YANG KE-SCROLL */
-        .st-wrap { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; padding-bottom: 20px; width: 100%; max-width: 100%; box-sizing: border-box; }
+        /* KEMBARAN pg-list - INI DOANG YANG KE-SCROLL */
+        .st-wrap { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; padding-bottom: 20px; width: 100%; box-sizing: border-box; }
         .st-auth-test { border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 12px; background: #111; width: 100%; box-sizing: border-box; }
         .st-auth-test-title { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #888; margin-bottom: 10px; }
         .st-auth-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -155,49 +170,61 @@ export default function SettingsPage() {
         .st-btn { border: 1px solid rgba(255,255,255,0.2); background: #1a1a1a; color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer; width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
         .st-btn-danger { background: #ec1313; color: #fff; border-color: #ec1313; }
         @media (max-width: 768px) {
-          /* SAMA KAYAK app/page: DI HP HEADER TANPA BORDER, ISI KASIH REM BOTTOMNAV */
           .st-header { padding: 12px 12px 8px; border-bottom: none; }
           .st-wrap { padding-bottom: 80px; }
         }
       `}</style>
 
-      <div className="st-page">
-        <div className="st-header">
-          <button className="st-back" aria-label="Kembali" onClick={() => router.back()}>
-            <ArrowLeft size={22} weight="bold" />
-          </button>
-          <div className="st-title">Settings</div>
-        </div>
+      <div className="st-shell">
+        {!collapsed && (
+          <Sidebar
+            sessions={sessions}
+            activeId={activeId}
+            onSelect={(id) => { setActiveId(id); router.push('/') }}
+            onNewChat={handleNewChat}
+            onCollapse={() => setCollapsed(true)}
+            onOpenSettings={() => router.push('/settings')}
+          />
+        )}
 
-        <div className="st-wrap">
-          <div className="st-auth-test">
-            <div className="st-auth-test-title">Auth Test — Settings Page</div>
-            {auth.loading ? (
-              <div style={{ fontSize: 13, color: '#888' }}>Checking session...</div>
-            ) : (
-              <>
-                <div className="st-auth-row">
-                  <div className="st-auth-avatar">
-                    {auth.user?.avatar ? <img src={auth.user.avatar} alt="" /> : (
-                      auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || <User size={20} />
-                    )}
+        <div className="st-page">
+          <div className="st-header">
+            <button className="st-back" aria-label="Kembali" onClick={() => router.back()}>
+              <ArrowLeft size={22} weight="bold" />
+            </button>
+            <div className="st-title">Settings</div>
+          </div>
+
+          <div className="st-wrap">
+            <div className="st-auth-test">
+              <div className="st-auth-test-title">Auth Test — Settings Page</div>
+              {auth.loading ? (
+                <div style={{ fontSize: 13, color: '#888' }}>Checking session...</div>
+              ) : (
+                <>
+                  <div className="st-auth-row">
+                    <div className="st-auth-avatar">
+                      {auth.user?.avatar ? <img src={auth.user.avatar} alt="" /> : (
+                        auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || <User size={20} />
+                      )}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="st-auth-name">{auth.user?.yourname || auth.user?.username || (auth.loggedIn ? 'Login (token ke-tangkep)' : 'Belum login')}</div>
+                      <div className="st-auth-username">{auth.user ? `@${auth.user.username || '-'}` : '—'}</div>
+                    </div>
                   </div>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="st-auth-name">{auth.user?.yourname || auth.user?.username || (auth.loggedIn ? 'Login (token ke-tangkep)' : 'Belum login')}</div>
-                    <div className="st-auth-username">{auth.user ? `@${auth.user.username || '-'}` : '—'}</div>
-                  </div>
-                </div>
-                <div className="st-auth-kv"><span>Status</span><span className={auth.loggedIn ? 'st-auth-ok' : 'st-auth-fail'}>{auth.loggedIn ? 'LOGIN' : 'BELUM LOGIN'}</span></div>
-                <div className="st-auth-kv"><span>Session</span><span className={auth.hasSession ? 'st-auth-ok' : 'st-auth-fail'}>{auth.hasSession ? 'ADA' : 'KOSONG'}</span></div>
-                <div className="st-auth-kv"><span>Sumber</span><span>{auth.source}</span></div>
-                <div className="st-auth-kv"><span>URL saat ini</span><span style={{ fontSize: 10 }}>{typeof window !== 'undefined' ? window.location.href : '-'}</span></div>
-                <div className="st-auth-kv"><span>Token</span><span>{auth.code ? `${auth.code.slice(0, 8)}...${auth.code.slice(-4)}` : '-'}</span></div>
-                <div className="st-auth-kv"><span>ID</span><span>{auth.user?.id || '-'}</span></div>
-                <div className="st-auth-kv"><span>Last check</span><span>{auth.lastChecked}</span></div>
-                <button className="st-btn" onClick={refreshAuth}><ArrowsClockwise size={16} /> Cek ulang</button>
-                {auth.loggedIn && (<button className="st-btn st-btn-danger" onClick={handleLogout}><SignOut size={16} /> Logout / Hapus Token</button>)}
-              </>
-            )}
+                  <div className="st-auth-kv"><span>Status</span><span className={auth.loggedIn ? 'st-auth-ok' : 'st-auth-fail'}>{auth.loggedIn ? 'LOGIN' : 'BELUM LOGIN'}</span></div>
+                  <div className="st-auth-kv"><span>Session</span><span className={auth.hasSession ? 'st-auth-ok' : 'st-auth-fail'}>{auth.hasSession ? 'ADA' : 'KOSONG'}</span></div>
+                  <div className="st-auth-kv"><span>Sumber</span><span>{auth.source}</span></div>
+                  <div className="st-auth-kv"><span>URL saat ini</span><span style={{ fontSize: 10 }}>{typeof window !== 'undefined' ? window.location.href : '-'}</span></div>
+                  <div className="st-auth-kv"><span>Token</span><span>{auth.code ? `${auth.code.slice(0, 8)}...${auth.code.slice(-4)}` : '-'}</span></div>
+                  <div className="st-auth-kv"><span>ID</span><span>{auth.user?.id || '-'}</span></div>
+                  <div className="st-auth-kv"><span>Last check</span><span>{auth.lastChecked}</span></div>
+                  <button className="st-btn" onClick={refreshAuth}><ArrowsClockwise size={16} /> Cek ulang</button>
+                  {auth.loggedIn && (<button className="st-btn st-btn-danger" onClick={handleLogout}><SignOut size={16} /> Logout / Hapus Token</button>)}
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
