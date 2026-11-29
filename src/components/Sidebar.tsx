@@ -1,157 +1,277 @@
 'use client'
 
-import { useState } from 'react'
-import {
-  ChatCircle,
-  DotsThree,
-  List,
-  PencilSimple,
-  Plus,
-  Trash,
-  GearSix,
-} from '@phosphor-icons/react'
+import { Suspense, useEffect, useState } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { REGIONS } from '@/context/Regional'
 
-export type Session = { id: string; title: string }
-export type SidebarUser = { id?: string; username?: string; yourname?: string; avatar?: string | null }
+const AUTH_URL = 'https://auth.readtalk.web.id'
 
-export type SidebarProps = {
-  mobile?: boolean
-  sessions: Session[]
-  activeId: string
-  user?: SidebarUser | null
-  onSelect?: (id: string) => void
-  onNewChat?: () => void
-  onCollapse?: () => void
-  onExpand?: () => void
-  onOpenSettings?: () => void
-  onCloseMobile?: () => void
-  onOpenProfile?: () => void
+export type UserProfile = {
+  username: string | null
+  yourname: string | null
+  date_of_birth: string | null
+  avatar: string | null
+  header: string | null
+  headline: string | null
+  about: string | null
+  socials: string | null
+  location: string | null
 }
 
-function SidebarStyles() {
+function AuthStyles() {
   return (
     <style>{`
-      .sk-shell { display: flex; height: 100%; background: #000; color: #fff; }
-      .sk-rail { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 72px; height: 100%; padding: 12px 0; background: #000; border-right: 1px solid rgba(255,255,255,0.1); }
-      .sk-rail-logo { width: 40px; height: 40px; border-radius: 12px; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; margin-bottom: 12px; }
-      .sk-icon-btn { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: none; border-radius: 14px; background: transparent; color: #fff; cursor: pointer; }
-      .sk-icon-btn:hover { background: #1a1a1a; }
-      .sk-icon-btn-active { background: #1a1a1a; }
-      .sk-rail-spacer { flex: 1; }
-      .sk-rail-avatar { width: 40px; height: 40px; border-radius: 999px; background: #262626; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; border: none; cursor: pointer; margin-top: 8px; flex-shrink: 0; }
-      .sk-rail-avatar img { width: 100%; height: 100%; object-fit: cover; }
-      .sk-rail-avatar:hover { outline: 1px solid rgba(255,255,255,0.3); }
-      .sk-item { position: relative; display: flex; align-items: center; box-sizing: border-box; height: 40px; padding: 6px 6px 6px 10px; border-radius: 12px; font-size: 14px; line-height: 22px; color: #fff; cursor: pointer; }
-      .sk-item-active { background-color: #1a1a1a; }
-      .sk-item:hover { background-color: #1a1a1a; }
-      .sk-item-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 18px; }
-      .sk-item-action { display: none; flex-shrink: 0; margin-left: 4px; }
-      .sk-item:hover .sk-item-action, .sk-item-active .sk-item-action { display: flex; }
-      .sk-small-btn { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: #fff; cursor: pointer; }
-      .sk-small-btn:hover { background: #262626; }
-      .sk-rename-input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid #fff; background: #1a1a1a; color: #fff; font: inherit; font-size: 14px; outline: none; }
-      .sk-menu { position: relative; }
-      .sk-menu-pop { position: absolute; right: 0; top: 32px; z-index: 50; min-width: 140px; background: #111; color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); padding: 6px; display: flex; flex-direction: column; }
-      .sk-menu-item { display: flex; align-items: center; gap: 8px; border: none; background: transparent; text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; color: #fff; }
-      .sk-menu-item:hover { background: #1a1a1a; }
-      .sk-menu-item-danger { color: #ff5555; }
-      .sk-bottom { display: none; }
-      @media (max-width: 768px) {
-        .sk-shell { display: block; height: auto; }
-        .sk-rail { display: none; }
-        .sk-item { height: 44px; padding: 11px 6px 11px 12px; border-radius: 16px; font-size: 16px; }
-        .sk-rename-input { height: 44px; padding: 0 12px; font-size: 16px; }
-        /* Smartphone: navbar sengaja kosong.
-           + -> FAB di Page
-           Settings -> DotsThree pojok kanan atas di Page
-           List chat -> di Page */
-        .sk-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-around; height: 64px; padding-bottom: env(safe-area-inset-bottom); background: #000; border-top: 1px solid rgba(255,255,255,0.12); }
-      }
-      @media (hover: none) { .sk-item-action { display: flex; } }
+      .skf-mask { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; z-index: 900; }
+      .skf-box { background: #000; color: #fff; width: 100%; max-width: 400px; padding: 18px; box-sizing: border-box; }
+      .skf-btn-primary { background: #fff; color: #000; border: 1px solid #fff; border-radius: 12px; height: 48px; padding: 0 12px; font-size: 16px; font-weight: 700; width: 100%; cursor: pointer; }
+      .skf-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+      .skf-title { margin: 0 0 8px; font-size: 20px; line-height: 26px; font-weight: 700; text-align: center; }
+      .skf-desc { font-size: 12px; line-height: 18px; color: #888; margin: 0 0 16px; text-align: center; }
+      .skf-desc a { color: #fff; text-decoration: underline; }
+      .skf-label { display: block; font-size: 12px; font-weight: 500; color: #888; margin-bottom: 4px; }
+      .skf-input { box-sizing: border-box; width: 100%; height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid #fff; background: #1a1a1a; color: #fff; font: inherit; font-size: 16px; outline: none; }
+      select.skf-input { appearance: none; }
+      .skf-field { margin-bottom: 12px; }
+      .skf-loading { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; background: #000; color: #fff; }
+      .skf-spin { animation: skf-spin 1s linear infinite; }
+      @keyframes skf-spin { to { transform: rotate(360deg); } }
     `}</style>
   )
 }
 
-// Dipindah ke Page, tapi tetap di-export biar Page bisa pakai komponen yang sama
-export function SessionItem({ session, active, onSelect, onDelete }: { session: Session; active: boolean; onSelect?: () => void; onDelete?: () => void }) {
-  const [editing, setEditing] = useState(false)
-  const [title, setTitle] = useState(session.title)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const displayTitle = title || 'Untitled chat'
-  if (editing) {
+function AuthInner() {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null)
+  const [isVisible, setIsVisible] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [isProfileLoading, setIsProfileLoading] = useState(false)
+  const [formUsername, setFormUsername] = useState('')
+  const [formYourname, setFormYourname] = useState('')
+  const [formDob, setFormDob] = useState('')
+  const [formLocation, setFormLocation] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  const [isStandalone, setIsStandalone] = useState<boolean | null>(null)
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
+
+  useEffect(() => {
+    if (pathname.startsWith('/@') || pathname.startsWith('/u/') || pathname === '/callback') {
+      setIsVisible(false)
+      return
+    }
+    const checkStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as unknown as { standalone?: boolean }).standalone === true
+    setIsStandalone(checkStandalone)
+    const tokenInUrl = searchParams.get('token')
+    if (tokenInUrl) {
+      localStorage.setItem('session', tokenInUrl)
+      const url = new URL(window.location.href)
+      url.searchParams.delete('token')
+      window.history.replaceState({}, '', url.toString())
+    }
+    const session = localStorage.getItem('session')
+    if (tokenInUrl || session) {
+      setIsLoggedIn(true)
+      setIsVisible(true)
+      return
+    }
+    setIsLoggedIn(false)
+    setIsVisible(true)
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault()
+      setDeferredPrompt(e)
+    }
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+  }, [pathname, searchParams])
+
+  useEffect(() => {
+    if (!isLoggedIn) return
+    const session = localStorage.getItem('session')
+    if (!session) return
+    setIsProfileLoading(true)
+    fetch(`${AUTH_URL}/settings`, {
+      headers: { Authorization: `Bearer ${session}` },
+    })
+      .then(async (res) => {
+        if (res.status === 401) {
+          localStorage.removeItem('session')
+          setIsLoggedIn(false)
+          return null
+        }
+        return (await res.json()) as { success: boolean; user?: UserProfile }
+      })
+      .then((data) => {
+        if (data?.success && data.user) {
+          setProfile(data.user)
+          setFormUsername(data.user.username || '')
+          setFormYourname(data.user.yourname || '')
+          setFormDob(data.user.date_of_birth || '')
+          setFormLocation(data.user.location || '')
+        }
+      })
+      .catch(() => {})
+      .finally(() => setIsProfileLoading(false))
+  }, [isLoggedIn])
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return
+    deferredPrompt.prompt()
+    const { outcome } = await deferredPrompt.userChoice
+    if (outcome === 'accepted') {
+      setDeferredPrompt(null)
+    }
+  }
+
+  const handleLoginClick = () => {
+    setIsLoading(true)
+    setTimeout(() => {
+      window.location.href = '/api/auth/login'
+    }, 800)
+  }
+
+  const handleSaveProfile = async () => {
+    if (!formUsername.trim() || !formYourname.trim() || !formDob || !formLocation.trim()) return
+    const session = localStorage.getItem('session')
+    if (!session) return
+    setIsSaving(true)
+    try {
+      const res = await fetch(`${AUTH_URL}/settings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session}`,
+        },
+        body: JSON.stringify({
+          username: formUsername,
+          yourname: formYourname,
+          date_of_birth: formDob,
+          avatar: profile?.avatar || null,
+          header: profile?.header || null,
+          headline: profile?.headline || null,
+          about: profile?.about || null,
+          socials: profile?.socials || null,
+          location: formLocation,
+        }),
+      })
+      if (res.ok) window.location.reload()
+      else alert('Failed to save profile.')
+    } catch (e) {
+      console.error(e)
+      alert('Error saving profile.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  if (!isVisible || isLoggedIn === null || isStandalone === null) return null
+
+  if (isLoading) {
     return (
-      <input
-        className="sk-rename-input"
-        defaultValue={displayTitle}
-        autoFocus
-        onFocus={(e) => e.target.select()}
-        onBlur={(e) => { if (e.target.value.trim()) setTitle(e.target.value.trim()); setEditing(false) }}
-        onKeyDown={(e) => { if (e.key === 'Enter') { const v = (e.target as HTMLInputElement).value.trim(); if (v) setTitle(v); setEditing(false) } if (e.key === 'Escape') setEditing(false) }}
-      />
+      <>
+        <AuthStyles />
+        <div className="skf-loading">
+          <svg className="skf-spin" width="40" height="40" viewBox="0 0 24 24" fill="none">
+            <circle opacity="0.25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path opacity="0.75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+          </svg>
+        </div>
+      </>
     )
   }
-  return (
-    <div className={active ? 'sk-item sk-item-active' : 'sk-item'} onClick={onSelect}>
-      <div className="sk-item-title">{displayTitle}</div>
-      <div className="sk-item-action" onClick={(e) => e.stopPropagation()}>
-        <div className="sk-menu">
-          <button className="sk-small-btn" aria-label="More" onClick={() => setMenuOpen(!menuOpen)}><DotsThree size={20} weight="bold" /></button>
-          {menuOpen && (
-            <div className="sk-menu-pop">
-              <button className="sk-menu-item" onClick={() => { setMenuOpen(false); setEditing(true) }}><PencilSimple size={16} /> Rename</button>
-              <button className="sk-menu-item sk-menu-item-danger" onClick={() => { setMenuOpen(false); onDelete?.() }}><Trash size={16} /> Delete</button>
+
+  if (isLoggedIn) {
+    if (isProfileLoading) {
+      return (
+        <>
+          <AuthStyles />
+          <div className="skf-loading">
+            <svg className="skf-spin" width="40" height="40" viewBox="0 0 24 24" fill="none">
+              <circle opacity="0.25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path opacity="0.75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            </svg>
+          </div>
+        </>
+      )
+    }
+    if (profile && (!profile.username || !profile.yourname || !profile.date_of_birth || !profile.location)) {
+      return (
+        <>
+          <AuthStyles />
+          <div className="skf-mask">
+            <div className="skf-box">
+              <h3 className="skf-title">Complete Your Profile</h3>
+              <p className="skf-desc">Please fill in your details to continue.</p>
+              <div className="skf-field">
+                <label className="skf-label">Username</label>
+                <input type="text" value={formUsername} onChange={(e) => setFormUsername(e.target.value)} placeholder="e.g. johndoe" className="skf-input" />
+              </div>
+              <div className="skf-field">
+                <label className="skf-label">Your Name</label>
+                <input type="text" value={formYourname} onChange={(e) => setFormYourname(e.target.value)} placeholder="e.g. John Doe" className="skf-input" />
+              </div>
+              <div className="skf-field">
+                <label className="skf-label">Date of Birth</label>
+                <input type="date" value={formDob} onChange={(e) => setFormDob(e.target.value)} className="skf-input" />
+              </div>
+              <div className="skf-field">
+                <label className="skf-label">Location</label>
+                <select value={formLocation} onChange={(e) => setFormLocation(e.target.value)} className="skf-input">
+                  <option value="">Select Location</option>
+                  {REGIONS.map((r) => (
+                    <option key={r.code} value={r.code}>{r.nativeName} - {r.label}</option>
+                  ))}
+                </select>
+              </div>
+              <button onClick={handleSaveProfile} disabled={isSaving || !formUsername.trim() || !formYourname.trim() || !formDob || !formLocation.trim()} className="skf-btn-primary" style={{ marginTop: 4 }}>
+                {isSaving ? 'Saving...' : 'Continue'}
+              </button>
             </div>
-          )}
+          </div>
+        </>
+      )
+    }
+    return null
+  }
+
+  if (!isStandalone) {
+    return (
+      <>
+        <AuthStyles />
+        <div className="skf-mask">
+          <div className="skf-box" style={{ textAlign: 'center' }}>
+            <button onClick={handleInstallClick} disabled={!deferredPrompt} className="skf-btn-primary">
+              INSTALL
+            </button>
+            <p className="skf-desc" style={{ marginTop: 8 }}>Progressive Web App</p>
+          </div>
         </div>
-      </div>
-    </div>
-  )
-}
-
-export function CollapsedSidebar({ onExpand, onNewChat }: { onExpand?: () => void; onNewChat?: () => void }) {
-  return (
-    <>
-      <SidebarStyles />
-      <div style={{ display: 'flex', gap: 8, padding: 12 }}>
-        <button className="sk-icon-btn" title="Expand" onClick={onExpand}><List size={22} /></button>
-        <button className="sk-icon-btn" title="New chat" onClick={onNewChat}><Plus size={22} /></button>
-      </div>
-    </>
-  )
-}
-
-export function Sidebar({ activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile, user, onOpenProfile }: SidebarProps) {
-  const [showList, setShowList] = useState(false)
-
-  const avatarLabel = user?.yourname?.[0]?.toUpperCase() || user?.username?.[0]?.toUpperCase() || '?'
+      </>
+    )
+  }
 
   return (
     <>
-      <SidebarStyles />
-      <div className="sk-shell">
-        {/* DESKTOP NAVRAIL - lengkap, standby */}
-        <div className="sk-rail">
-          <div className="sk-rail-logo">R</div>
-          <button className="sk-icon-btn" title="New chat" aria-label="New chat" onClick={onNewChat}><Plus size={24} /></button>
-          <button className={showList ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Chats" aria-label="Chats" onClick={() => setShowList(!showList)}><ChatCircle size={24} /></button>
-          <div className="sk-rail-spacer" />
-          {/* Settings standby di bawah */}
-          <button className="sk-icon-btn" title="Settings" aria-label="Settings" onClick={() => onOpenSettings?.()}><GearSix size={24} /></button>
-          {/* Avatar standby paling bawah - data dari Auth.tsx via props, bukan dari token */}
-          <button className="sk-rail-avatar" title={user?.yourname || user?.username || 'Profile'} aria-label="Profile" onClick={() => onOpenProfile?.() ?? onOpenSettings?.()}>
-            {user?.avatar ? <img src={user.avatar} alt="" /> : avatarLabel}
+      <AuthStyles />
+      <div className="skf-mask">
+        <div className="skf-box" style={{ textAlign: 'center' }}>
+          <h3 className="skf-title">Welcome to READTalk</h3>
+          <p className="skf-desc">
+            By continuing, you agree to our <a href="https://readtalk.web.id/" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>
+          </p>
+          <button onClick={handleLoginClick} disabled={isLoading} className="skf-btn-primary">
+            Agree and continue
           </button>
         </div>
-
-        {/* SMARTPHONE NAVBAR - sengaja kosong.
-            Jangan diisi lagi. + = FAB di Page, Settings = DotsThree di Page */}
-        <div className="sk-bottom" aria-hidden="true" />
       </div>
     </>
   )
 }
 
-export function MobileSidebar({ open, sessions, activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile, user, onOpenProfile }: { open: boolean; sessions: Session[]; activeId: string; onSelect?: (id: string) => void; onNewChat?: () => void; onOpenSettings?: () => void; onCloseMobile?: () => void; user?: SidebarUser | null; onOpenProfile?: () => void }) {
-  if (!open) return null
-  return (<Sidebar sessions={sessions} activeId={activeId} onSelect={onSelect} onNewChat={onNewChat} onOpenSettings={onOpenSettings} onCloseMobile={onCloseMobile} user={user} onOpenProfile={onOpenProfile} />)
+export default function Auth() {
+  return (
+    <Suspense fallback={null}>
+      <AuthInner />
+    </Suspense>
+  )
 }
