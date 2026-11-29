@@ -24,7 +24,6 @@ function Home() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const incomingId = searchParams.get('id')
-  const isFromMuda = searchParams.get('from') === 'muda'
   const isNew = searchParams.get('new') === '1'
 
   const [isMobile, setIsMobile] = useState(() =>
@@ -65,13 +64,12 @@ function Home() {
   useEffect(() => {
     if (!incomingId) return
     setActiveId(incomingId)
-    setSessions((prev) => prev.some((s) => s.id === incomingId) ? prev : [{ id: incomingId, title: isNew ? 'Chat baru' : 'New chat' }, ...prev])
+    setSessions((prev) => prev.some((s) => s.id === incomingId) ? prev : [{ id: incomingId, title: isNew ? 'New chat' : 'New chat' }, ...prev])
     if (isNew) { setHasMessages(false); setMessages([]); setStreamingText('') }
     else setHasMessages(true)
     if (isMobile) setMobileView('chat')
-    if (isFromMuda) showToastMessage('Selamat datang di rumah ratu')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [incomingId, isNew, isFromMuda])
+  }, [incomingId, isNew])
 
   const handleNewChat = () => {
     setSessions([{ id: '1', title: 'New chat' }]); setActiveId('1'); setHasMessages(false); setMessages([]); setStreamingText('')
@@ -128,24 +126,24 @@ function Home() {
     } catch (e) {
       setPhase('done')
       setStreamingText('')
-      showToastMessage('Gagal nyambung ke AI')
-      setMessages([...history, { role: 'assistant', content: 'Maaf, gagal nyambung ke AI. Coba lagi.' }])
+      showToastMessage('Failed to connect to AI')
+      setMessages([...history, { role: 'assistant', content: 'Sorry, failed to connect to AI. Try again.' }])
     }
   }
 
   const lastAssistant = [...messages].reverse().find(m => m.role === 'assistant')?.content || streamingText
   const handleCopyCode = async () => {
     try { await navigator.clipboard.writeText(lastAssistant) } catch {}
-    setCopied(true); showToastMessage('Code disalin'); window.setTimeout(() => setCopied(false), 2000)
+    setCopied(true); showToastMessage('Code copied'); window.setTimeout(() => setCopied(false), 2000)
   }
   const handleDownloadCode = () => {
     const blob = new Blob([lastAssistant], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'PrimaryButton.tsx'; a.click(); URL.revokeObjectURL(url); showToastMessage('Code diunduh')
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'PrimaryButton.tsx'; a.click(); URL.revokeObjectURL(url); showToastMessage('Code downloaded')
   }
   const toggleTheme = () => { setTheme((t) => (t === 'light' ? 'dark' : 'light')); setShowDotMenu(false) }
   const goSettings = () => { setShowDotMenu(false); setShowSettings(true) }
 
-  const phaseLabel = phase === 'thinking' ? 'Thinking...' : phase === 'streaming' ? 'Menulis...' : 'Selesai'
+  const phaseLabel = phase === 'thinking' ? 'Thinking...' : phase === 'streaming' ? 'Writing...' : 'Done'
   const canSend = inputValue.trim().length > 0
 
   if (isMobile && mobileView === 'list') {
@@ -168,13 +166,13 @@ function Home() {
   return (
     <>
       <style>{`
-        .ratu-dot-wrap { position: relative; }
-        .ratu-dotthree { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; }
-        .ratu-dotthree:hover { background: rgba(128,128,128,0.15); }
-        .ratu-dot-menu { position: absolute; right: 0; top: 52px; z-index: 100; min-width: 200px; background: #111; color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); padding: 6px; display: flex; flex-direction: column; }
-        .ratu-dot-item { display: flex; align-items: center; gap: 8px; border: none; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #fff; width: 100%; }
-        .ratu-dot-item:hover { background: #1a1a1a; }
-        .ratu-dot-mask { position: fixed; inset: 0; z-index: 99; background: transparent; }
+        .dot-wrap { position: relative; }
+        .dotthree { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; }
+        .dotthree:hover { background: rgba(128,128,128,0.15); }
+        .dot-menu { position: absolute; right: 0; top: 52px; z-index: 100; min-width: 200px; background: #111; color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); padding: 6px; display: flex; flex-direction: column; }
+        .dot-item { display: flex; align-items: center; gap: 8px; border: none; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #fff; width: 100%; }
+        .dot-item:hover { background: #1a1a1a; }
+        .dot-mask { position: fixed; inset: 0; z-index: 99; background: transparent; }
       `}</style>
 
       <div className={theme === 'dark' ? 'sk-frame sk-dark' : 'sk-frame'}>
@@ -187,7 +185,7 @@ function Home() {
         <main className="sk-main">
           <div className="sk-topbar">
             {isMobile ? (
-              <button className="sk-icon-btn" onClick={handleBack} aria-label="Kembali"><ArrowLeft size={22} /></button>
+              <button className="sk-icon-btn" onClick={handleBack} aria-label="Back"><ArrowLeft size={22} /></button>
             ) : (
               <button className="sk-icon-btn" onClick={() => setSiderCollapsed(!siderCollapsed)}><ArrowLeft size={22} style={{ transform: siderCollapsed ? 'rotate(180deg)' : 'none' }} /></button>
             )}
@@ -196,16 +194,16 @@ function Home() {
               {hasMessages && (
                 <button className="sk-icon-btn" onClick={handleNewChat}><PlusCircle size={26} /></button>
               )}
-              <div className="ratu-dot-wrap">
-                <button className="ratu-dotthree" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
+              <div className="dot-wrap">
+                <button className="dotthree" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
                   <DotsThree size={28} weight="bold" />
                 </button>
                 {showDotMenu && (
                   <>
-                    <div className="ratu-dot-mask" onClick={() => setShowDotMenu(false)} />
-                    <div className="ratu-dot-menu">
-                      <button className="ratu-dot-item" onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-                      <button className="ratu-dot-item" onClick={goSettings}><GearSix size={18} /> Settings</button>
+                    <div className="dot-mask" onClick={() => setShowDotMenu(false)} />
+                    <div className="dot-menu">
+                      <button className="dot-item" onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+                      <button className="dot-item" onClick={goSettings}><GearSix size={18} /> Settings</button>
                     </div>
                   </>
                 )}
@@ -224,14 +222,14 @@ function Home() {
                   <div key={i} className="sk-bubble-user">{m.content}</div>
                 ) : (
                   <div key={i} className="sk-ai">
-                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}><div className="sk-avatar">A</div></div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">A</div></div>
                     <p style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{m.content}</p>
                   </div>
                 ))}
                 {streamingText && (
                   <div className="sk-ai">
-                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}><div className="sk-avatar">A</div></div>
-                    <div className="sk-status">{phase !== 'done' && <span className="sk-dot" />}<span>{phaseLabel}</span>{deepThink && <span>• DeepThink on</span>}{searchEnabled && <span>• Search on</span>}</div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">Anna Laura AI</div></div>
+                    <div className="sk-status">{phase !== 'done' && <span className="sk-dot" />}<span>{phaseLabel}</span>{deepThink && <span>• LauraThink on</span>}{searchEnabled && <span>• Search on</span>}</div>
                     <p style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{streamingText}</p>
                     {phase === 'streaming' && <span className="sk-cursor" />}
                   </div>
@@ -242,11 +240,11 @@ function Home() {
                 {phase === 'done' && !streamingText && messages.length > 0 && (
                   <div style={{ display: 'flex', gap: 4, marginTop: 12, color: '#9ca3af' }}>
                     <button className="sk-icon-btn" onClick={handleCopyCode}><Copy size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - retry belum nyambung')}><ArrowCounterClockwise size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - like belum nyambung')}><ThumbsUp size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - dislike belum nyambung')}><ThumbsDown size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - speaker belum nyambung')}><SpeakerHigh size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Kerangka saja - share belum nyambung')}><ShareNetwork size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Retry not connected yet')}><ArrowCounterClockwise size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Like not connected yet')}><ThumbsUp size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Dislike not connected yet')}><ThumbsDown size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Speaker not connected yet')}><SpeakerHigh size={16} /></button>
+                    <button className="sk-icon-btn" onClick={() => showToastMessage('Share not connected yet')}><ShareNetwork size={16} /></button>
                   </div>
                 )}
               </div>
@@ -259,8 +257,8 @@ function Home() {
                 <button className={deepThink ? 'sk-pill sk-pill-active' : 'sk-pill'} onClick={() => setDeepThink(!deepThink)}><Atom size={16} /> DeepThink</button>
                 <button className={searchEnabled ? 'sk-pill sk-pill-active' : 'sk-pill'} onClick={() => setSearchEnabled(!searchEnabled)}><Globe size={16} /> Search</button>
                 <div style={{ marginLeft: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}>
-                  <button className="sk-round" onClick={() => showToastMessage('Kerangka saja - voice belum nyambung')}><Microphone size={20} /></button>
-                  <button className="sk-round" onClick={() => showToastMessage('Kerangka saja - attach belum nyambung')}><Paperclip size={20} /></button>
+                  <button className="sk-round" onClick={() => showToastMessage('Voice not connected yet')}><Microphone size={20} /></button>
+                  <button className="sk-round" onClick={() => showToastMessage('Attach not connected yet')}><Paperclip size={20} /></button>
                   <button className="sk-send" disabled={!canSend} onClick={handleSend}><ArrowUp size={20} weight="bold" /></button>
                 </div>
               </div>
@@ -269,8 +267,8 @@ function Home() {
           </div>
         </main>
       </div>
-      {showSearch && (<div className="sk-panel" onClick={() => setShowSearch(false)}><div className="sk-dialog" onClick={(e) => e.stopPropagation()}><h3 style={{ margin: '0 0 8px' }}>Search</h3><button className="sk-btn" onClick={() => setShowSearch(false)}>Tutup</button></div></div>)}
-      {showSettings && (<div className="sk-panel" onClick={() => setShowSettings(false)}><div className="sk-dialog" onClick={(e) => e.stopPropagation()}><h3 style={{ margin: '0 0 8px' }}>Settings</h3><div style={{ display: 'flex', gap: 8 }}><button className="sk-btn" onClick={() => setTheme('light')}>Light</button><button className="sk-btn" onClick={() => setTheme('dark')}>Dark</button><button className="sk-btn" onClick={() => setShowSettings(false)}>Tutup</button></div></div></div>)}
+      {showSearch && (<div className="sk-panel" onClick={() => setShowSearch(false)}><div className="sk-dialog" onClick={(e) => e.stopPropagation()}><h3 style={{ margin: '0 0 8px' }}>Search</h3><button className="sk-btn" onClick={() => setShowSearch(false)}>Close</button></div></div>)}
+      {showSettings && (<div className="sk-panel" onClick={() => setShowSettings(false)}><div className="sk-dialog" onClick={(e) => e.stopPropagation()}><h3 style={{ margin: '0 0 8px' }}>Settings</h3><div style={{ display: 'flex', gap: 8 }}><button className="sk-btn" onClick={() => setTheme('light')}>Light</button><button className="sk-btn" onClick={() => setTheme('dark')}>Dark</button><button className="sk-btn" onClick={() => setShowSettings(false)}>Close</button></div></div></div>)}
       {toast && <div className="sk-toast">{toast}</div>}
     </>
   )
