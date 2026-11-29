@@ -1,4 +1,3 @@
-// Tiny highlighter, no new dependency. Good enough to test code render.
 export function highlightCode(code: string) {
   const parts = code.split(/(\/\/.*|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\b(?:const|let|return|if|throw|new|async|await|function|export|default|import|from)\b|\b(?:string|number|boolean|Promise)\b)/g)
   return parts.map((p, i) => {
@@ -12,4 +11,44 @@ export function highlightCode(code: string) {
       return <span key={i} style={{ color: '#e5c07b' }}>{p}</span>
     return <span key={i}>{p}</span>
   })
+}
+
+function renderInline(text: string) {
+  const chunks = text.split(/(\*\*.*?\*\*|`.*?`)/g)
+  return chunks.map((c, i) => {
+    if (c.startsWith('**') && c.endsWith('**') && c.length > 4) return <strong key={i}>{c.slice(2, -2)}</strong>
+    if (c.startsWith('`') && c.endsWith('`') && c.length > 2) return <code key={i} style={{ background: 'rgba(128,128,128,0.2)', padding: '2px 6px', borderRadius: 4 }}>{c.slice(1, -1)}</code>
+    return <span key={i}>{c}</span>
+  })
+}
+
+export function Markdown({ text }: { text: string }) {
+  const openCount = (text.match(/```/g) || []).length
+  const safeText = openCount % 2 === 1 ? text + '\n```' : text
+  const parts = safeText.split(/(```[\s\S]*?```)/g)
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (part.startsWith('```')) {
+          const match = part.match(/```(\w*)\n([\s\S]*?)```/)
+          const lang = match?.[1] || 'code'
+          const code = match?.[2] || ''
+          return (
+            <div key={i} className="sk-code">
+              <div className="sk-code-head"><span>{lang}</span></div>
+              <pre>{highlightCode(code)}</pre>
+            </div>
+          )
+        }
+        return part.split('\n').map((line, j) => {
+          if (line.startsWith('### ')) return <h4 key={j}>{renderInline(line.slice(4))}</h4>
+          if (line.startsWith('## ')) return <h3 key={j}>{renderInline(line.slice(3))}</h3>
+          if (line.startsWith('# ')) return <h2 key={j}>{renderInline(line.slice(2))}</h2>
+          if (line.startsWith('- ') || line.startsWith('* ')) return <li key={j} style={{ marginLeft: 16 }}>{renderInline(line.slice(2))}</li>
+          if (!line.trim()) return <br key={j} />
+          return <p key={j} style={{ margin: '0 0 8px' }}>{renderInline(line)}</p>
+        })
+      })}
+    </>
+  )
 }
