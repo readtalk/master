@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import {
   Chats,
   DotsThree,
@@ -121,6 +121,9 @@ function SidebarStyles() {
       .sk-icon-btn:hover { background: #1a1a1a; }
       .sk-icon-btn-active { background: #1a1a1a; }
       .sk-rail-spacer { flex: 1; }
+      /* TOMBOL + BIRU - SAMA PERSIS SAMA .pg-fab DI app/page */
+      .sk-plus-btn { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: none; border-radius: 999px; cursor: pointer; color: #fff; background: radial-gradient(circle at 30% 25%, #BFE9FF 0%, #00C6FF 28%, #4248C7 62%, #15166F 100%); box-shadow: 0 8px 24px rgba(0,198,255,0.45), inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -6px 12px rgba(21,22,111,0.6); }
+      .sk-plus-btn:hover { filter: brightness(1.08); }
       /* AVATAR FOTO USER AKTIF - DI BAWAH GEAR, BUKAN ICON, BUKAN R */
       .sk-rail-avatar { width: 40px; height: 40px; border-radius: 999px; background: #262626; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; margin-top: 8px; overflow: hidden; flex-shrink: 0; border: none; cursor: pointer; padding: 0; }
       .sk-rail-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -169,7 +172,7 @@ function SidebarStyles() {
         .sk-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 16px calc(env(safe-area-inset-bottom)); background: #000; border-top: 1px solid rgba(255,255,255,0.12); }
         .sk-bottom-btn { border: none; background: transparent; color: #888; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 14px; cursor: pointer; }
         .sk-bottom-btn-active { color: #fff; background: #1a1a1a; }
-        .sk-bottom-plus { width: 52px; height: 52px; border-radius: 999px; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; border: none; box-shadow: 0 4px 16px rgba(0,0,0,0.5); cursor: pointer; }
+        .sk-bottom-plus { width: 52px; height: 52px; border-radius: 999px; color: #fff; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; background: radial-gradient(circle at 30% 25%, #BFE9FF 0%, #00C6FF 28%, #4248C7 62%, #15166F 100%); box-shadow: 0 8px 24px rgba(0,198,255,0.45), inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -6px 12px rgba(21,22,111,0.6); }
         .sk-sheet-mask { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.6); }
         .sk-sheet { display: block; position: fixed; left: 0; right: 0; bottom: 64px; z-index: 61; max-height: 60dvh; overflow-y: auto; background: #111; color: #fff; border-radius: 20px 20px 0 0; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); }
       }
@@ -219,7 +222,7 @@ export function CollapsedSidebar({ onExpand, onNewChat }: { onExpand?: () => voi
       <SidebarStyles />
       <div style={{ display: 'flex', gap: 8, padding: 12 }}>
         <button className="sk-icon-btn" title="Expand" onClick={onExpand}><List size={22} /></button>
-        <button className="sk-icon-btn" title="New chat" onClick={onNewChat}><Plus size={22} /></button>
+        <button className="sk-plus-btn" title="New chat" onClick={onNewChat}><Plus size={22} weight="bold" /></button>
       </div>
     </>
   )
@@ -227,6 +230,7 @@ export function CollapsedSidebar({ onExpand, onNewChat }: { onExpand?: () => voi
 
 export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile }: SidebarProps) {
   const router = useRouter()
+  const pathname = usePathname()
   const [showList, setShowList] = useState(false)
   const [showAuthTest, setShowAuthTest] = useState(false)
   const [auth, setAuth] = useState<AuthTestState>(() => getInitialAuth())
@@ -261,11 +265,14 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
 
   const closeSheet = () => { setShowList(false); setShowAuthTest(false) }
 
-  // GEAR = buka sheet Auth doang. Gak manggil onOpenSettings biar gak numpuk sama modal Placeholder di Page
-  const handleOpenSettings = () => { setShowAuthTest(true); setShowList(true); refreshAuth() }
-
   // CHAT ICON = RENDER app/page
   const handleGoChat = () => { closeSheet(); router.push('/') }
+
+  // GEAR = RENDER app/settings/page - BUKAN LAGI BUKA SHEET AUTH TEST
+  const handleOpenSettings = () => { closeSheet(); router.push('/settings') }
+
+  // AVATAR = SAMA PERSIS KAYAK GEAR -> app/settings
+  const handleAvatar = () => { closeSheet(); router.push('/settings') }
 
   // AVATAR = FOTO USER AKTIF DARI SESSION, BUKAN ICON, BUKAN R
   const avatarNode = auth.user?.avatar ? (
@@ -273,6 +280,9 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
   ) : (
     <span>{auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || '?'}</span>
   )
+
+  const isSettings = pathname === '/settings' || pathname?.startsWith('/settings')
+  const isChat = !isSettings
 
   const authTestContent = (
     <div className="sk-auth-test">
@@ -313,24 +323,24 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     <>
       <SidebarStyles />
       <div className="sk-shell">
-        {/* RAIL DESKTOP - R DIBUANG, CHAT + PLUS + GEAR + FOTO AVATAR DI BAWAH GEAR */}
+        {/* RAIL DESKTOP */}
         <div className="sk-rail">
-          <button className="sk-icon-btn sk-icon-btn-active" title="Chat" aria-label="Chat" onClick={handleGoChat}><Chats size={24} /></button>
-          <button className="sk-icon-btn" title="New chat" aria-label="New chat" onClick={onNewChat}><Plus size={24} /></button>
+          <button className={isChat ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Chat" aria-label="Chat" onClick={handleGoChat}><Chats size={24} /></button>
+          <button className="sk-plus-btn" title="New chat" aria-label="New chat" onClick={onNewChat}><Plus size={24} weight="bold" /></button>
           <div className="sk-rail-spacer" />
-          <button className={showAuthTest ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Settings" aria-label="Settings" onClick={handleOpenSettings}><GearSix size={24} /></button>
-          <button className="sk-rail-avatar" title={auth.user?.yourname || auth.user?.username || 'Profile'} aria-label="Profile" onClick={handleGoChat}>{avatarNode}</button>
+          <button className={isSettings ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Settings" aria-label="Settings" onClick={handleOpenSettings}><GearSix size={24} /></button>
+          <button className="sk-rail-avatar" title={auth.user?.yourname || auth.user?.username || 'Profile'} aria-label="Profile" onClick={handleAvatar}>{avatarNode}</button>
         </div>
 
         {/* PANEL DESKTOP - CUMA BUAT AUTH, BUKAN TODAY */}
         {showList && <div className="sk-panel">{listContent}</div>}
 
-        {/* NAVBAR BAWAH MOBILE - CHAT + PLUS + GEAR + FOTO AVATAR */}
+        {/* NAVBAR BAWAH MOBILE */}
         <div className="sk-bottom">
-          <button className="sk-bottom-btn sk-bottom-btn-active" aria-label="Chat" onClick={handleGoChat}><Chats size={26} /></button>
+          <button className={isChat ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Chat" onClick={handleGoChat}><Chats size={26} /></button>
           <button className="sk-bottom-plus" aria-label="New chat" onClick={() => { onNewChat?.(); closeSheet() }}><Plus size={28} weight="bold" /></button>
-          <button className={showAuthTest ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={handleOpenSettings}><GearSix size={26} /></button>
-          <button className="sk-bottom-avatar" aria-label="Profile" onClick={handleGoChat}>{avatarNode}</button>
+          <button className={isSettings ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={handleOpenSettings}><GearSix size={26} /></button>
+          <button className="sk-bottom-avatar" aria-label="Profile" onClick={handleAvatar}>{avatarNode}</button>
         </div>
 
         {/* SHEET MOBILE - KAYAK DI SCREENSHOT LU */}
