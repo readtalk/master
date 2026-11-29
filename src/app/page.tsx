@@ -5,11 +5,10 @@ import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/Sidebar'
 import type { Session } from '@/components/Sidebar'
 import { DotsThree, Brain, GearSix } from '@phosphor-icons/react'
+import ChatRoom from '@/components/ChatRoom'
 
 export default function Home() {
   const router = useRouter()
-  // RATU: Ini dapurnya Ratu. Sekarang dummy, nanti diganti SSE.
-  // Sidebar cuma pelayan, dia cuma nampilin ini, gak nyimpen sendiri.
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeId, setActiveId] = useState('')
   const [collapsed, setCollapsed] = useState(false)
@@ -19,12 +18,10 @@ export default function Home() {
     const id = String(Date.now())
     setSessions((s) => [{ id, title: 'Chat baru' }, ...s])
     setActiveId(id)
-    router.push(`/chat/ai?id=${id}&from=muda&new=1`)
   }
 
   const handleSelect = (id: string) => {
     setActiveId(id)
-    router.push(`/chat/ai?id=${id}&from=muda`)
   }
 
   const handleDelete = (id: string) => {
@@ -56,7 +53,6 @@ export default function Home() {
         .pg-dot-item { display: flex; align-items: center; gap: 8px; border: none; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #fff; }
         .pg-dot-item:hover { background: #1a1a1a; }
         .pg-dot-mask { position: fixed; inset: 0; z-index: 99; background: transparent; }
-        .pg-chat { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
         .pg-fab { display: none; }
         @media (max-width: 768px) {
           .pg-topbar { padding: 12px 12px 8px; border-bottom: none; }
@@ -104,26 +100,18 @@ export default function Home() {
             </div>
           </div>
 
-          {/* FIX: pg-main BUKAN list kedua. Ini tempat Ratu masak SSE nanti. */}
-          {/* Sekarang placeholder dulu, nanti ganti jadi <ChatroomAI /> SSE */}
-          <div className="pg-chat">
-            {activeSession ? (
-              <>
-                <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>{activeSession.title}</div>
-                <div style={{ fontSize: 14, color: '#888', maxWidth: 420, lineHeight: 1.6 }}>
-                  Chatroom ini siap. Ratu (koki SSE) nanti masak di sini.
-                  Sidebar cuma pelayan, dia udah nampilin list di kiri.
+          {activeId ? (
+            <ChatRoom sessionId={activeId} />
+          ) : (
+            <div className="sk-content">
+              <div className="sk-column sk-wrap sk-wrap-welcome">
+                <div className="sk-welcome">
+                  <h1 style={{ fontSize: 28, margin: 0, fontWeight: 600 }}>How can I help you?</h1>
+                  <p style={{ fontSize: 14, color: '#888', marginTop: 8 }}>Pencet tombol + di Sidebar untuk mulai chat baru.</p>
                 </div>
-              </>
-            ) : (
-              <>
-                <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>Mulai chat baru</div>
-                <div style={{ fontSize: 14, color: '#888', maxWidth: 420, lineHeight: 1.6 }}>
-                  Pencet tombol + di Sidebar. List-nya muncul di kiri, chat-nya masak di sini.
-                </div>
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          )}
 
           <button className="pg-fab" aria-label="Anna Laura AI" onClick={handleNewChat}>
             <Brain size={28} weight="fill" />
