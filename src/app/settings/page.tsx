@@ -150,7 +150,8 @@ export default function SettingsPage() {
         .st-page { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; background: #000; color: #fff; }
         /* KEMBARAN pg-topbar - HEADER DIEM DI HP + DESKTOP */
         .st-header { display: flex; flex: none; align-items: center; gap: 12px; padding: 14px 16px 10px; background: #000; border-bottom: 1px solid rgba(255,255,255,0.08); z-index: 10; }
-        .st-back { width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        /* BACK: HIDDEN DI DESKTOP, MUNCUL CUMA DI HP */
+        .st-back { display: none; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0; }
         .st-back:hover { background: #1a1a1a; }
         .st-title { flex: 1; font-size: 18px; font-weight: 700; }
         /* KEMBARAN pg-list - INI DOANG YANG KE-SCROLL */
@@ -171,6 +172,7 @@ export default function SettingsPage() {
         .st-btn-danger { background: #ec1313; color: #fff; border-color: #ec1313; }
         @media (max-width: 768px) {
           .st-header { padding: 12px 12px 8px; border-bottom: none; }
+          .st-back { display: flex; }
           .st-wrap { padding-bottom: 80px; }
         }
       `}</style>
