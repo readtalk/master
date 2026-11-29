@@ -1,13 +1,12 @@
 'use client'
 
 import { useState, useRef, useEffect, Suspense } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowUp, Atom, Globe, Microphone, Paperclip } from '@phosphor-icons/react'
+import { useSearchParams } from 'next/navigation'
+import { ArrowUp, Atom, Globe, Microphone, Paperclip } from '@phosphor-icons/react'
 
 type Message = { role: string; content: string }
 
 function ChatContent() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const sessionId = searchParams.get('session') || 'default'
 
@@ -77,9 +76,6 @@ function ChatContent() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: '#000', color: '#fff' }}>
       <style>{`
-        .pg-topbar { display: flex; flex: none; align-items: center; gap: 12px; padding: 14px 16px; background: #000; border-bottom: 1px solid rgba(255,255,255,0.08); }
-        .pg-back-btn { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
-        .pg-back-btn:hover { background: #1a1a1a; }
         .pg-chat-area { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 16px; }
         .pg-bubble-user { align-self: flex-end; background: #1a1a1a; color: #fff; padding: 12px 16px; border-radius: 16px 16px 4px 16px; max-width: 85%; font-size: 14px; line-height: 1.5; }
         .pg-bubble-ai { align-self: flex-start; background: transparent; color: #e5e5e5; padding: 0; max-width: 85%; font-size: 14px; line-height: 1.6; }
@@ -96,13 +92,6 @@ function ChatContent() {
         .pg-send-btn:not(:disabled) { background: #fff; color: #000; }
         .pg-welcome { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; }
       `}</style>
-
-      <div className="pg-topbar">
-        <button className="pg-back-btn" onClick={() => router.push('/')}>
-          <ArrowLeft size={24} />
-        </button>
-        <span style={{ fontSize: 16, fontWeight: 600 }}>Anna Laura AI</span>
-      </div>
 
       <div ref={scrollRef} className="pg-chat-area">
         {!hasMessages ? (
