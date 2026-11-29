@@ -1,3 +1,6 @@
+'use client'
+import { useState } from 'react'
+
 export function highlightCode(code: string) {
   const parts = code.split(/(\/\/.*|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\b(?:const|let|return|if|throw|new|async|await|function|export|default|import|from)\b|\b(?:string|number|boolean|Promise)\b)/g)
   return parts.map((p, i) => {
@@ -22,6 +25,26 @@ function renderInline(text: string) {
   })
 }
 
+function CodeBlock({ lang, code }: { lang: string, code: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(code) } catch {}
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <div className="sk-code">
+      <div className="sk-code-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>{lang}</span>
+        <button onClick={copy} style={{ border: 'none', background: 'rgba(128,128,128,0.2)', padding: '4px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12 }}>
+          {copied ? 'Copied!' : 'Copy'}
+        </button>
+      </div>
+      <pre style={{ overflowX: 'auto' }}>{highlightCode(code)}</pre>
+    </div>
+  )
+}
+
 export function Markdown({ text }: { text: string }) {
   const openCount = (text.match(/```/g) || []).length
   const safeText = openCount % 2 === 1 ? text + '\n```' : text
@@ -33,12 +56,7 @@ export function Markdown({ text }: { text: string }) {
           const match = part.match(/```(\w*)\n([\s\S]*?)```/)
           const lang = match?.[1] || 'code'
           const code = match?.[2] || ''
-          return (
-            <div key={i} className="sk-code">
-              <div className="sk-code-head"><span>{lang}</span></div>
-              <pre>{highlightCode(code)}</pre>
-            </div>
-          )
+          return <CodeBlock key={i} lang={lang} code={code} />
         }
         return part.split('\n').map((line, j) => {
           if (line.startsWith('### ')) return <h4 key={j}>{renderInline(line.slice(4))}</h4>
