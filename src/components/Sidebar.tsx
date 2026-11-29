@@ -5,7 +5,6 @@ import {
   ChatCircle,
   DotsThree,
   GearSix,
-  List,
   PencilSimple,
   Plus,
   Trash,
@@ -120,7 +119,6 @@ function SidebarStyles() {
       .sk-icon-btn:hover { background: #1a1a1a; }
       .sk-icon-btn-active { background: #1a1a1a; }
       .sk-rail-spacer { flex: 1; }
-      .sk-panel { width: 260px; height: 100%; background: #000; border-right: 1px solid rgba(255,255,255,0.1); padding: 16px 12px; box-sizing: border-box; overflow-y: auto; }
       .sk-section-header { padding: 2px 10px 8px; font-size: 12px; line-height: 18px; font-weight: 500; color: #888; }
       .sk-item { position: relative; display: flex; align-items: center; box-sizing: border-box; height: 40px; padding: 6px 6px 6px 10px; border-radius: 12px; font-size: 14px; line-height: 22px; color: #fff; cursor: pointer; }
       .sk-item-active { background-color: #1a1a1a; }
@@ -141,8 +139,6 @@ function SidebarStyles() {
       .sk-menu-item:hover { background: #1a1a1a; }
       .sk-menu-item-danger { color: #ff5555; }
       .sk-bottom { display: none; }
-      .sk-sheet-mask { display: none; }
-      .sk-sheet { display: none; }
       .sk-auth-test { border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 12px; margin: 0 0 12px; background: #111; }
       .sk-auth-test-title { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #888; margin-bottom: 10px; }
       .sk-auth-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -158,15 +154,12 @@ function SidebarStyles() {
       @media (max-width: 768px) {
         .sk-shell { display: block; height: auto; }
         .sk-rail { display: none; }
-        .sk-panel { display: none; }
         .sk-item { height: 44px; padding: 11px 6px 11px 12px; border-radius: 16px; font-size: 16px; }
         .sk-rename-input { height: 44px; padding: 0 12px; font-size: 16px; }
         .sk-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-around; height: 64px; padding-bottom: env(safe-area-inset-bottom); background: #000; border-top: 1px solid rgba(255,255,255,0.12); }
         .sk-bottom-btn { border: none; background: transparent; color: #888; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 14px; cursor: pointer; }
         .sk-bottom-btn-active { color: #fff; background: #1a1a1a; }
         .sk-bottom-plus { width: 52px; height: 52px; border-radius: 999px; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; border: none; margin-top: -28px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); cursor: pointer; }
-        .sk-sheet-mask { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.6); }
-        .sk-sheet { display: block; position: fixed; left: 0; right: 0; bottom: 64px; z-index: 61; max-height: 60dvh; overflow-y: auto; background: #111; color: #fff; border-radius: 20px 20px 0 0; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); }
       }
       @media (hover: none) { .sk-item-action { display: flex; } }
     `}</style>
@@ -208,22 +201,7 @@ export function SessionItem({ session, active, onSelect, onDelete }: { session: 
   )
 }
 
-export function CollapsedSidebar({ onExpand, onNewChat }: { onExpand?: () => void; onNewChat?: () => void }) {
-  return (
-    <>
-      <SidebarStyles />
-      <div style={{ display: 'flex', gap: 8, padding: 12 }}>
-        <button className="sk-icon-btn" title="Expand" onClick={onExpand}><List size={22} /></button>
-        <button className="sk-icon-btn" title="New chat" onClick={onNewChat}><Plus size={22} /></button>
-      </div>
-    </>
-  )
-}
-
 export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile }: SidebarProps) {
-  const [deleting, setDeleting] = useState<Session | null>(null)
-  const [deletePending, setDeletePending] = useState(false)
-  const [showList, setShowList] = useState(false)
   const [mobileTab, setMobileTab] = useState('chats')
   const [showAuthTest, setShowAuthTest] = useState(false)
   const [auth, setAuth] = useState<AuthTestState>(() => getInitialAuth())
@@ -256,45 +234,8 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     refreshAuth()
   }
 
-  const handleOpenSettings = () => { setShowAuthTest((v) => !v); setShowList(true); onOpenSettings?.() }
-
-  const authTestContent = (
-    <div className="sk-auth-test">
-      <div className="sk-auth-test-title">Auth Test — Sidebar</div>
-      {auth.loading ? (
-        <div style={{ fontSize: 13, color: '#888' }}>Checking session...</div>
-      ) : (
-        <>
-          <div className="sk-auth-row">
-            <div className="sk-auth-avatar">{auth.user?.avatar ? <img src={auth.user.avatar} alt="" /> : (auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || '?')}</div>
-            <div style={{ minWidth: 0 }}>
-              <div className="sk-auth-name">{auth.user?.yourname || auth.user?.username || (auth.loggedIn ? 'Login (token ke-tangkep)' : 'Belum login')}</div>
-              <div className="sk-auth-username">{auth.user ? `@${auth.user.username || '-'}` : '—'}</div>
-            </div>
-          </div>
-          <div className="sk-auth-kv"><span>Status</span><span className={auth.loggedIn ? 'sk-auth-ok' : 'sk-auth-fail'}>{auth.loggedIn ? 'LOGIN' : 'BELUM LOGIN'}</span></div>
-          <div className="sk-auth-kv"><span>Session</span><span className={auth.hasSession ? 'sk-auth-ok' : 'sk-auth-fail'}>{auth.hasSession ? 'ADA' : 'KOSONG'}</span></div>
-          <div className="sk-auth-kv"><span>Sumber</span><span>{auth.source}</span></div>
-          <div className="sk-auth-kv"><span>URL saat ini</span><span style={{ fontSize: 10 }}>{typeof window !== 'undefined' ? window.location.href : '-'}</span></div>
-          <div className="sk-auth-kv"><span>Token</span><span>{auth.code ? `${auth.code.slice(0, 8)}...${auth.code.slice(-4)}` : '-'}</span></div>
-          <div className="sk-auth-kv"><span>ID</span><span>{auth.user?.id || '-'}</span></div>
-          <div className="sk-auth-kv"><span>Last check</span><span>{auth.lastChecked}</span></div>
-          <button className="sk-btn" style={{ width: '100%', marginTop: 8 }} onClick={refreshAuth}>Cek ulang</button>
-          {auth.loggedIn && (<button className="sk-btn sk-btn-danger" style={{ width: '100%', marginTop: 8 }} onClick={handleLogout}>Logout / Hapus Token</button>)}
-        </>
-      )}
-    </div>
-  )
-
-  const listContent = (
-    <>
-      {showAuthTest && authTestContent}
-      <div className="sk-section-header">Today</div>
-      {sessions.map((session) => (
-        <SessionItem key={session.id} session={session} active={session.id === activeId} onSelect={() => { onSelect?.(session.id); setShowList(false); onCloseMobile?.() }} onDelete={() => setDeleting(session)} />
-      ))}
-    </>
-  )
+  // Settings sekarang lempar ke Page, gak buka panel Today lagi
+  const handleOpenSettings = () => { setShowAuthTest((v) => !v); onOpenSettings?.() }
 
   return (
     <>
@@ -303,30 +244,16 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
         <div className="sk-rail">
           <div className="sk-rail-logo">R</div>
           <button className="sk-icon-btn" title="New chat" aria-label="New chat" onClick={onNewChat}><Plus size={24} /></button>
-          <button className={showList ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Chats" aria-label="Chats" onClick={() => setShowList(!showList)}><ChatCircle size={24} /></button>
+          <button className="sk-icon-btn" title="Chats" aria-label="Chats" onClick={() => { onSelect?.(activeId); onCloseMobile?.() }}><ChatCircle size={24} /></button>
           <div className="sk-rail-spacer" />
           <button className={showAuthTest ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Settings" aria-label="Settings" onClick={handleOpenSettings}><GearSix size={24} /></button>
         </div>
-        {showList && <div className="sk-panel">{listContent}</div>}
         <div className="sk-bottom">
-          <button className={mobileTab === 'chats' ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Chats" onClick={() => { setMobileTab('chats'); setShowList(true) }}><ChatCircle size={26} /></button>
-          <button className="sk-bottom-plus" aria-label="New chat" onClick={() => { onNewChat?.(); setShowList(false) }}><Plus size={28} weight="bold" /></button>
-          <button className={mobileTab === 'settings' ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={() => { setMobileTab('settings'); setShowList(false); handleOpenSettings() }}><GearSix size={26} /></button>
+          <button className={mobileTab === 'chats' ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Chats" onClick={() => { setMobileTab('chats'); onCloseMobile?.() }}><ChatCircle size={26} /></button>
+          <button className="sk-bottom-plus" aria-label="New chat" onClick={() => { onNewChat?.() }}><Plus size={28} weight="bold" /></button>
+          <button className={mobileTab === 'settings' ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={() => { setMobileTab('settings'); handleOpenSettings() }}><GearSix size={26} /></button>
         </div>
-        {showList && (<><div className="sk-sheet-mask" onClick={() => setShowList(false)} /><div className="sk-sheet">{listContent}</div></>)}
       </div>
-      {deleting ? (
-        <div className="sk-modal-mask" onClick={() => { if (!deletePending) setDeleting(null) }}>
-          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 8px' }}>Delete session?</h3>
-            <p style={{ fontSize: 14, color: '#888', margin: '0 0 16px' }}>This will delete “{deleting.title}” and its files. Skeleton only — nothing is really deleted.</p>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="sk-btn" disabled={deletePending} onClick={() => setDeleting(null)}>Cancel</button>
-              <button className="sk-btn sk-btn-danger" disabled={deletePending} onClick={() => { setDeletePending(true); window.setTimeout(() => { setDeletePending(false); setDeleting(null) }, 400) }}>Delete</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </>
   )
 }
