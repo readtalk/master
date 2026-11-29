@@ -95,8 +95,8 @@ function parseUser(token: string | null): AuthTestUser | null {
     const payload = JSON.parse(atob(padded))
     const p = payload.properties || payload || {}
     const id = p.id || payload.sub || payload.id || ''
-    const username = p.username || ''
-    const yourname = p.yourname || p.name || username || ''
+    const username = p.username || p.email || ''
+    const yourname = p.yourname || p.name || p.email || username || ''
     const avatar = p.avatar || p.avatar_url || null
     if (id || username || Object.keys(p).length > 0) {
       return { id: String(id), username, yourname, avatar, props: p }
@@ -295,7 +295,7 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
             <div className="sk-auth-avatar">{auth.user?.avatar ? <img src={auth.user.avatar} alt="" /> : (auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || '?')}</div>
             <div style={{ minWidth: 0 }}>
               <div className="sk-auth-name">{auth.user?.yourname || auth.user?.username || (auth.loggedIn ? 'Logged in (token captured)' : 'Not logged in')}</div>
-              <div className="sk-auth-username">{auth.user ? `@${auth.user.username || '-'}` : '—'}</div>
+              <div className="sk-auth-username">{auth.user ? (auth.user.username?.includes('@') ? auth.user.username : `@${auth.user.username || '-'}`) : '—'}</div>
             </div>
           </div>
           <div className="sk-auth-kv"><span>Status</span><span className={auth.loggedIn ? 'sk-auth-ok' : 'sk-auth-fail'}>{auth.loggedIn ? 'LOGGED IN' : 'NOT LOGGED IN'}</span></div>
@@ -305,7 +305,7 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
           <div className="sk-auth-kv"><span>Token</span><span>{auth.code ? `${auth.code.slice(0, 8)}...${auth.code.slice(-4)}` : '-'}</span></div>
           <div className="sk-auth-kv"><span>Full Token</span><span style={{ fontSize: 10, wordBreak: 'break-all' }}>{auth.code || '-'}</span></div>
           <div className="sk-auth-kv"><span>ID</span><span>{auth.user?.id || '-'}</span></div>
-          {auth.user?.props && Object.entries(auth.user.props).map(([k, v]) => (
+          {auth.user?.props && Object.entries(auth.user.props).filter(([k]) => k !== 'id').map(([k, v]) => (
             <div key={k} className="sk-auth-kv"><span>{k}</span><span style={{ fontSize: 10, wordBreak: 'break-all' }}>{typeof v === 'object' ? JSON.stringify(v) : String(v ?? '-')}</span></div>
           ))}
           <div className="sk-auth-kv"><span>Last check</span><span>{auth.lastChecked}</span></div>
