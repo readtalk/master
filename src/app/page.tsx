@@ -27,13 +27,8 @@ export default function Home() {
   return (
     <>
       <style>{`
-        /* TULANG LUAR - JANGAN DIUBAH, INI TULANG SIDEBAR */
         .pg-shell { display: flex; width: 100%; height: 100dvh; background: #000; color: #fff; overflow: hidden; }
-
-        /* TULANG DALAM - MENIRU CONTOH */
         .pg-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
-
-        /* HEADER - SEKARANG MUNCUL DI SEMUA UKURAN, BUKAN CUMA HP */
         .pg-topbar { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 14px 16px 10px; background: #000; z-index: 10; border-bottom: 1px solid rgba(255,255,255,0.08); }
         .pg-dotthree { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
         .pg-dotthree:hover { background: #1a1a1a; }
@@ -42,8 +37,6 @@ export default function Home() {
         .pg-dot-item { display: flex; align-items: center; gap: 8px; border: none; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #fff; }
         .pg-dot-item:hover { background: #1a1a1a; }
         .pg-dot-mask { position: fixed; inset: 0; z-index: 99; background: transparent; }
-
-        /* INI DOANG YANG KE-SCROLL, SAMA KAYAK CONTOH */
         .pg-list { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; padding-bottom: 20px; }
         .pg-section { padding: 2px 10px 8px; font-size: 12px; color: #888; }
         .pg-fab { display: none; }
@@ -56,7 +49,6 @@ export default function Home() {
             background: radial-gradient(circle at 30% 25%, #BFE9FF 0%, #00C6FF 28%, #4248C7 62%, #15166F 100%);
             box-shadow: 0 8px 24px rgba(0,198,255,0.45), inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -6px 12px rgba(21,22,111,0.6);
           }
-          /* REM BUAT BOTTOMNAV, SAMA KAYAK pb-20 DI CONTOH */
           .pg-list { padding-bottom: 80px; }
         }
       `}</style>
