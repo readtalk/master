@@ -2,6 +2,12 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  ArrowLeft,
+  ArrowsClockwise,
+  SignOut,
+  User,
+} from '@phosphor-icons/react'
 
 type AuthTestUser = { id: string; username?: string; yourname?: string; avatar?: string | null }
 type AuthTestState = {
@@ -124,13 +130,13 @@ export default function SettingsPage() {
   return (
     <>
       <style>{`
-        .st-page { min-height: 100dvh; background: #000; color: #fff; padding-bottom: 24px; }
+        .st-page { min-height: 100dvh; width: 100%; flex: 1; background: #000; color: #fff; padding-bottom: 24px; box-sizing: border-box; }
         .st-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #000; border-bottom: 1px solid rgba(255,255,255,0.1); }
-        .st-back { width: 40px; height: 40px; border: none; border-radius: 999px; background: transparent; color: #fff; font-size: 22px; cursor: pointer; }
+        .st-back { width: 40px; height: 40px; border: none; border-radius: 999px; background: transparent; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .st-back:hover { background: #1a1a1a; }
         .st-title { flex: 1; font-size: 18px; font-weight: 700; }
-        .st-wrap { padding: 16px 12px; max-width: 560px; margin: 0 auto; }
-        .st-auth-test { border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 12px; background: #111; }
+        .st-wrap { padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box; }
+        .st-auth-test { border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 12px; background: #111; width: 100%; box-sizing: border-box; }
         .st-auth-test-title { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #888; margin-bottom: 10px; }
         .st-auth-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
         .st-auth-avatar { width: 36px; height: 36px; border-radius: 999px; background: #262626; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; flex-shrink: 0; }
@@ -138,17 +144,19 @@ export default function SettingsPage() {
         .st-auth-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .st-auth-username { font-size: 12px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .st-auth-kv { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
-        .st-auth-kv span:first-child { color: #888; }
+        .st-auth-kv span:first-child { color: #888; flex-shrink: 0; }
         .st-auth-kv span:last-child { text-align: right; word-break: break-all; }
         .st-auth-ok { color: #4ade80; font-weight: 700; }
         .st-auth-fail { color: #ff5555; font-weight: 700; }
-        .st-btn { border: 1px solid rgba(255,255,255,0.2); background: #1a1a1a; color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer; width: 100%; margin-top: 8px; }
+        .st-btn { border: 1px solid rgba(255,255,255,0.2); background: #1a1a1a; color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer; width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
         .st-btn-danger { background: #ec1313; color: #fff; border-color: #ec1313; }
       `}</style>
 
       <div className="st-page">
         <div className="st-header">
-          <button className="st-back" onClick={() => router.back()}>←</button>
+          <button className="st-back" aria-label="Kembali" onClick={() => router.back()}>
+            <ArrowLeft size={22} weight="bold" />
+          </button>
           <div className="st-title">Settings</div>
         </div>
 
@@ -160,7 +168,11 @@ export default function SettingsPage() {
             ) : (
               <>
                 <div className="st-auth-row">
-                  <div className="st-auth-avatar">{auth.user?.avatar ? <img src={auth.user.avatar} alt="" /> : (auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || '?')}</div>
+                  <div className="st-auth-avatar">
+                    {auth.user?.avatar ? <img src={auth.user.avatar} alt="" /> : (
+                      auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || <User size={20} />
+                    )}
+                  </div>
                   <div style={{ minWidth: 0 }}>
                     <div className="st-auth-name">{auth.user?.yourname || auth.user?.username || (auth.loggedIn ? 'Login (token ke-tangkep)' : 'Belum login')}</div>
                     <div className="st-auth-username">{auth.user ? `@${auth.user.username || '-'}` : '—'}</div>
@@ -173,8 +185,8 @@ export default function SettingsPage() {
                 <div className="st-auth-kv"><span>Token</span><span>{auth.code ? `${auth.code.slice(0, 8)}...${auth.code.slice(-4)}` : '-'}</span></div>
                 <div className="st-auth-kv"><span>ID</span><span>{auth.user?.id || '-'}</span></div>
                 <div className="st-auth-kv"><span>Last check</span><span>{auth.lastChecked}</span></div>
-                <button className="st-btn" onClick={refreshAuth}>Cek ulang</button>
-                {auth.loggedIn && (<button className="st-btn st-btn-danger" onClick={handleLogout}>Logout / Hapus Token</button>)}
+                <button className="st-btn" onClick={refreshAuth}><ArrowsClockwise size={16} /> Cek ulang</button>
+                {auth.loggedIn && (<button className="st-btn st-btn-danger" onClick={handleLogout}><SignOut size={16} /> Logout / Hapus Token</button>)}
               </>
             )}
           </div>
