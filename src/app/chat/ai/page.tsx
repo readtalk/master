@@ -1,4 +1,3 @@
-//
 'use client'
 
 import { Suspense, useEffect, useRef, useState } from 'react'
@@ -69,7 +68,6 @@ function Home() {
     if (isNew) { setHasMessages(false); setMessages([]); setStreamingText('') }
     else setHasMessages(true)
     if (isMobile) setMobileView('chat')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incomingId, isNew])
 
   const handleNewChat = () => {
@@ -105,12 +103,15 @@ function Home() {
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
       let full = ''
+      let buffer = ''
       setPhase('streaming')
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
-        const chunk = decoder.decode(value, { stream: true })
-        for (const line of chunk.split('\n')) {
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+        for (const line of lines) {
           if (!line.startsWith('data:')) continue
           const data = line.slice(5).trim()
           if (!data || data === '[DONE]') continue
@@ -190,87 +191,4 @@ function Home() {
             ) : (
               <button className="sk-icon-btn" onClick={() => setSiderCollapsed(!siderCollapsed)}><ArrowLeft size={22} style={{ transform: siderCollapsed ? 'rotate(180deg)' : 'none' }} /></button>
             )}
-            {hasMessages ? <strong style={{ fontSize: 15, fontWeight: 500 }}>New chat</strong> : <strong style={{ fontSize: 18, fontWeight: 700 }}>READTalk</strong>}
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}>
-              {hasMessages && (
-                <button className="sk-icon-btn" onClick={handleNewChat}><PlusCircle size={26} /></button>
-              )}
-              <div className="dot-wrap">
-                <button className="dotthree" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
-                  <DotsThree size={28} weight="bold" />
-                </button>
-                {showDotMenu && (
-                  <>
-                    <div className="dot-mask" onClick={() => setShowDotMenu(false)} />
-                    <div className="dot-menu">
-                      <button className="dot-item" onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-                      <button className="dot-item" onClick={goSettings}><GearSix size={18} /> Settings</button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="sk-content">
-            {!hasMessages ? (
-              <div className="sk-column sk-wrap sk-wrap-welcome">
-                <div className="sk-welcome"><h1 style={{ fontSize: 28, margin: 0, fontWeight: 600 }}>How can I help you?</h1></div>
-              </div>
-            ) : (
-              <div className="sk-column sk-wrap sk-wrap-chat">
-                {messages.map((m, i) => m.role === 'user' ? (
-                  <div key={i} className="sk-bubble-user">{m.content}</div>
-                ) : (
-                  <div key={i} className="sk-ai">
-                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">Anna Laura AI</div></div>
-                    <Markdown text={m.content} />
-                  </div>
-                ))}
-                {streamingText && (
-                  <div className="sk-ai">
-                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}><div className="sk-avatar">AL</div></div>
-                    <div className="sk-status">{phase !== 'done' && <span className="sk-dot" />}<span>{phaseLabel}</span>{deepThink && <span>• LauraThink on</span>}{searchEnabled && <span>• Search on</span>}</div>
-                    <Markdown text={streamingText} />
-                    {phase === 'streaming' && <span className="sk-cursor" />}
-                  </div>
-                )}
-                {phase === 'thinking' && !streamingText && (
-                  <div className="sk-ai"><div className="sk-status"><span className="sk-dot" /><span>Thinking...</span></div></div>
-                )}
-                {phase === 'done' && !streamingText && messages.length > 0 && (
-                  <div style={{ display: 'flex', gap: 4, marginTop: 12, color: '#9ca3af' }}>
-                    <button className="sk-icon-btn" onClick={handleCopyCode}><Copy size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Retry not connected yet')}><ArrowCounterClockwise size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Like not connected yet')}><ThumbsUp size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Dislike not connected yet')}><ThumbsDown size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Speaker not connected yet')}><SpeakerHigh size={16} /></button>
-                    <button className="sk-icon-btn" onClick={() => showToastMessage('Share not connected yet')}><ShareNetwork size={16} /></button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-          <div className="sk-column sk-composer">
-            <div className="sk-input-box">
-              <textarea className="sk-input" rows={2} placeholder="Enter a message" value={inputValue} onChange={(e) => setInputValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }} />
-              <div className="sk-composer-row">
-                <button className={deepThink ? 'sk-pill sk-pill-active' : 'sk-pill'} onClick={() => setDeepThink(!deepThink)}><Atom size={16} /> DeepThink</button>
-                <button className={searchEnabled ? 'sk-pill sk-pill-active' : 'sk-pill'} onClick={() => setSearchEnabled(!searchEnabled)}><Globe size={16} /> Search</button>
-                <div style={{ marginLeft: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}>
-                  <button className="sk-round" onClick={() => showToastMessage('Voice not connected yet')}><Microphone size={20} /></button>
-                  <button className="sk-round" onClick={() => showToastMessage('Attach not connected yet')}><Paperclip size={20} /></button>
-                  <button className="sk-send" disabled={!canSend} onClick={handleSend}><ArrowUp size={20} weight="bold" /></button>
-                </div>
-              </div>
-            </div>
-            <p style={{ fontSize: 12, color: '#6b7280', textAlign: 'center', margin: '8px 0 0' }}>AI-generated, for reference only</p>
-          </div>
-        </main>
-      </div>
-      {showSearch && (<div className="sk-panel" onClick={() => setShowSearch(false)}><div className="sk-dialog" onClick={(e) => e.stopPropagation()}><h3 style={{ margin: '0 0 8px' }}>Search</h3><button className="sk-btn" onClick={() => setShowSearch(false)}>Close</button></div></div>)}
-      {showSettings && (<div className="sk-panel" onClick={() => setShowSettings(false)}><div className="sk-dialog" onClick={(e) => e.stopPropagation()}><h3 style={{ margin: '0 0 8px' }}>Settings</h3><div style={{ display: 'flex', gap: 8 }}><button className="sk-btn" onClick={() => setTheme('light')}>Light</button><button className="sk-btn" onClick={() => setTheme('dark')}>Dark</button><button className="sk-btn" onClick={() => setShowSettings(false)}>Close</button></div></div></div>)}
-      {toast && <div className="sk-toast">{toast}</div>}
-    </>
-  )
-}
+            {hasMessages ? <strong style={{ fontSize: 15, fontWeight: 500 }}>New chat</strong> : <strong style={{ fontSize: 18, fontWeight: 
