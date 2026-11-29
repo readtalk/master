@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/Sidebar'
 import type { Session } from '@/components/Sidebar'
 import { DotsThree, Brain, GearSix } from '@phosphor-icons/react'
-import ChatRoom from '@/components/ChatRoom'
 
 export default function Home() {
   const router = useRouter()
@@ -18,9 +17,13 @@ export default function Home() {
     const id = String(Date.now())
     setSessions((s) => [{ id, title: 'Chat baru' }, ...s])
     setActiveId(id)
+    router.push(`/ai/chat?session=${id}`)
   }
 
-  const handleSelect = (id: string) => setActiveId(id)
+  const handleSelect = (id: string) => {
+    setActiveId(id)
+    router.push(`/ai/chat?session=${id}`)
+  }
 
   const handleDelete = (id: string) => {
     setSessions((prev) => prev.filter((x) => x.id !== id))
@@ -36,6 +39,8 @@ export default function Home() {
     router.push('/settings')
   }
 
+  const activeSession = sessions.find((s) => s.id === activeId)
+
   return (
     <>
       <style>{`
@@ -49,6 +54,7 @@ export default function Home() {
         .pg-dot-item { display: flex; align-items: center; gap: 8px; border: none; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #fff; }
         .pg-dot-item:hover { background: #1a1a1a; }
         .pg-dot-mask { position: fixed; inset: 0; z-index: 99; background: transparent; }
+        .pg-chat { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
         .pg-fab { display: none; }
         @media (max-width: 768px) {
           .pg-topbar { padding: 12px 12px 8px; border-bottom: none; }
@@ -96,16 +102,24 @@ export default function Home() {
             </div>
           </div>
 
-          {activeId ? (
-            <ChatRoom sessionId={activeId} />
-          ) : (
-            <div className="flex-1 flex items-center justify-center text-center p-6">
-              <div>
-                <h1 className="text-2xl font-semibold mb-2">Ada yang bisa saya bantu?</h1>
-                <p className="text-gray-400 text-sm">Tekan tombol + di Sidebar untuk mulai chat baru.</p>
-              </div>
-            </div>
-          )}
+          <div className="pg-chat">
+            {activeSession ? (
+              <>
+                <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>{activeSession.title}</div>
+                <div style={{ fontSize: 14, color: '#888', maxWidth: 420, lineHeight: 1.6 }}>
+                  Chatroom ini siap. Ratu (koki SSE) nanti masak di sini.
+                  Sidebar cuma pelayan, dia udah nampilin list di kiri.
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>Mulai chat baru</div>
+                <div style={{ fontSize: 14, color: '#888', maxWidth: 420, lineHeight: 1.6 }}>
+                  Pencet tombol + di Sidebar. List-nya muncul di kiri, chat-nya masak di sini.
+                </div>
+              </>
+            )}
+          </div>
 
           <button className="pg-fab" aria-label="Anna Laura AI" onClick={handleNewChat}>
             <Brain size={28} weight="fill" />
