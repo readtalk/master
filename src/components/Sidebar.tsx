@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import {
-  ChatCircle,
   DotsThree,
   GearSix,
   List,
@@ -121,7 +120,6 @@ function SidebarStyles() {
       .sk-icon-btn-active { background: #1a1a1a; }
       .sk-rail-spacer { flex: 1; }
       .sk-panel { width: 260px; height: 100%; background: #000; border-right: 1px solid rgba(255,255,255,0.1); padding: 16px 12px; box-sizing: border-box; overflow-y: auto; }
-      .sk-section-header { padding: 2px 10px 8px; font-size: 12px; line-height: 18px; font-weight: 500; color: #888; }
       .sk-item { position: relative; display: flex; align-items: center; box-sizing: border-box; height: 40px; padding: 6px 6px 6px 10px; border-radius: 12px; font-size: 14px; line-height: 22px; color: #fff; cursor: pointer; }
       .sk-item-active { background-color: #1a1a1a; }
       .sk-item:hover { background-color: #1a1a1a; }
@@ -161,10 +159,10 @@ function SidebarStyles() {
         .sk-panel { display: none; }
         .sk-item { height: 44px; padding: 11px 6px 11px 12px; border-radius: 16px; font-size: 16px; }
         .sk-rename-input { height: 44px; padding: 0 12px; font-size: 16px; }
-        .sk-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-around; height: 64px; padding-bottom: env(safe-area-inset-bottom); background: #000; border-top: 1px solid rgba(255,255,255,0.12); }
+        .sk-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 24px calc(env(safe-area-inset-bottom)); background: #000; border-top: 1px solid rgba(255,255,255,0.12); }
         .sk-bottom-btn { border: none; background: transparent; color: #888; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 14px; cursor: pointer; }
         .sk-bottom-btn-active { color: #fff; background: #1a1a1a; }
-        .sk-bottom-plus { width: 52px; height: 52px; border-radius: 999px; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; border: none; margin-top: -28px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); cursor: pointer; }
+        .sk-bottom-plus { width: 52px; height: 52px; border-radius: 999px; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; border: none; box-shadow: 0 4px 16px rgba(0,0,0,0.5); cursor: pointer; }
         .sk-sheet-mask { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.6); }
         .sk-sheet { display: block; position: fixed; left: 0; right: 0; bottom: 64px; z-index: 61; max-height: 60dvh; overflow-y: auto; background: #111; color: #fff; border-radius: 20px 20px 0 0; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); }
       }
@@ -221,10 +219,7 @@ export function CollapsedSidebar({ onExpand, onNewChat }: { onExpand?: () => voi
 }
 
 export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSettings, onCloseMobile }: SidebarProps) {
-  const [deleting, setDeleting] = useState<Session | null>(null)
-  const [deletePending, setDeletePending] = useState(false)
   const [showList, setShowList] = useState(false)
-  const [mobileTab, setMobileTab] = useState('chats')
   const [showAuthTest, setShowAuthTest] = useState(false)
   const [auth, setAuth] = useState<AuthTestState>(() => getInitialAuth())
 
@@ -256,9 +251,11 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     refreshAuth()
   }
 
-  const handleOpenSettings = () => { setShowAuthTest((v) => !v); setShowList(true); onOpenSettings?.() }
+  const closeSheet = () => { setShowList(false); setShowAuthTest(false) }
 
-  // INI TETEP ADA - SESSION DATA / AUTH TEST - JANGAN DIHAPUS
+  // GEAR = buka sheet Auth doang. Gak manggil onOpenSettings biar gak numpuk sama modal Placeholder di Page
+  const handleOpenSettings = () => { setShowAuthTest(true); setShowList(true); refreshAuth() }
+
   const authTestContent = (
     <div className="sk-auth-test">
       <div className="sk-auth-test-title">Auth Test — Sidebar</div>
@@ -287,11 +284,10 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     </div>
   )
 
-  // INI YANG DIUBAH - TADINYA ADA TODAY + sessions.map, SEKARANG CUMA AUTH DOANG
+  // CUMA AUTH DOANG - TODAY UDAH PINDAH KE PAGE
   const listContent = (
     <>
       {showAuthTest && authTestContent}
-      {/* TODAY LIST DIHAPUS DARI SINI - UDAH PINDAH KE PAGE */}
     </>
   )
 
@@ -299,33 +295,26 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     <>
       <SidebarStyles />
       <div className="sk-shell">
+        {/* RAIL DESKTOP - TANPA CHAT ICON */}
         <div className="sk-rail">
           <div className="sk-rail-logo">R</div>
           <button className="sk-icon-btn" title="New chat" aria-label="New chat" onClick={onNewChat}><Plus size={24} /></button>
-          <button className={showList ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Chats" aria-label="Chats" onClick={() => setShowList(!showList)}><ChatCircle size={24} /></button>
           <div className="sk-rail-spacer" />
           <button className={showAuthTest ? 'sk-icon-btn sk-icon-btn-active' : 'sk-icon-btn'} title="Settings" aria-label="Settings" onClick={handleOpenSettings}><GearSix size={24} /></button>
         </div>
+
+        {/* PANEL DESKTOP - CUMA BUAT AUTH, BUKAN TODAY */}
         {showList && <div className="sk-panel">{listContent}</div>}
+
+        {/* NAVBAR BAWAH MOBILE - TANPA CHAT ICON, TINGGAL + & GEAR */}
         <div className="sk-bottom">
-          <button className={mobileTab === 'chats' ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Chats" onClick={() => { setMobileTab('chats'); setShowList(true) }}><ChatCircle size={26} /></button>
-          <button className="sk-bottom-plus" aria-label="New chat" onClick={() => { onNewChat?.(); setShowList(false) }}><Plus size={28} weight="bold" /></button>
-          <button className={mobileTab === 'settings' ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={() => { setMobileTab('settings'); setShowList(false); handleOpenSettings() }}><GearSix size={26} /></button>
+          <button className="sk-bottom-plus" aria-label="New chat" onClick={() => { onNewChat?.(); closeSheet() }}><Plus size={28} weight="bold" /></button>
+          <button className={showAuthTest ? 'sk-bottom-btn sk-bottom-btn-active' : 'sk-bottom-btn'} aria-label="Settings" onClick={handleOpenSettings}><GearSix size={26} /></button>
         </div>
-        {showList && (<><div className="sk-sheet-mask" onClick={() => setShowList(false)} /><div className="sk-sheet">{listContent}</div></>)}
+
+        {/* SHEET MOBILE - KAYAK DI SCREENSHOT LU */}
+        {showList && (<><div className="sk-sheet-mask" onClick={closeSheet} /><div className="sk-sheet">{listContent}</div></>)}
       </div>
-      {deleting ? (
-        <div className="sk-modal-mask" onClick={() => { if (!deletePending) setDeleting(null) }}>
-          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 8px' }}>Delete session?</h3>
-            <p style={{ fontSize: 14, color: '#888', margin: '0 0 16px' }}>This will delete “{deleting.title}” and its files. Skeleton only — nothing is really deleted.</p>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="sk-btn" disabled={deletePending} onClick={() => setDeleting(null)}>Cancel</button>
-              <button className="sk-btn sk-btn-danger" disabled={deletePending} onClick={() => { setDeletePending(true); window.setTimeout(() => { setDeletePending(false); setDeleting(null) }, 400) }}>Delete</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </>
   )
 }
