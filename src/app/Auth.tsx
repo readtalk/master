@@ -258,7 +258,7 @@ function AuthInner() {
       <div className="bg-ob-base-100 text-ob-base-300 w-full max-w-[400px] p-[18px] box-border text-center">
         {/* Persis CONTOH: Logo <-> Cluster Phosphor, gantian tiap 2500ms */}
         <div className="relative w-40 h-40 flex items-center justify-center mb-2 mx-auto">
-          <img src="/192x192.png" alt="READTalk Logo" className={`w-24 h-24 rounded-3xl shadow-xl absolute z-10 bg-white transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${showLogo ? 'opacity-100 scale-100' : 'opacity-0 scale-75'}`} />
+          <img src="/192.png" alt="READTalk Logo" className={`w-24 h-24 rounded-3xl shadow-xl absolute z-10 bg-white transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${showLogo ? 'opacity-100 scale-100' : 'opacity-0 scale-75'}`} />
           <div className={`absolute w-full h-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${!showLogo ? 'opacity-100 scale-100' : 'opacity-0 scale-75'}`}>
             <ChatText size={120} weight="fill" className="absolute top-6 left-2 text-neutral-200 rotate-[-8deg]" />
             <Phone size={28} weight="fill" className="absolute top-2 left-4 text-neutral-400 rotate-[-15deg]" />
