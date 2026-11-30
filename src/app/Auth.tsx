@@ -6,6 +6,8 @@ import { ChatText, Phone, Heart, Globe, LockKey } from '@phosphor-icons/react/di
 import { REGIONS } from '@/context/Regional'
 
 const AUTH_URL = 'https://auth.readtalk.web.id'
+const APP_URL = 'https://app.readtalk.web.id/'
+const MAIN_URL = 'https://readtalk.web.id/'
 
 export type UserProfile = {
   username: string | null
@@ -53,17 +55,15 @@ function AuthInner() {
     const checkStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as unknown as { standalone?: boolean }).standalone === true
     setIsStandalone(checkStandalone)
 
-    
     if (localStorage.getItem('readtalk-installed') === '1') {
       setIsInstalled(true)
     }
-    
+
     if (checkStandalone) {
       setIsInstalled(true)
       localStorage.setItem('readtalk-installed', '1')
     }
 
-    
     const nav = window.navigator as unknown as { getInstalledRelatedApps?: () => Promise<{ platform: string }[]> }
     if (nav.getInstalledRelatedApps) {
       nav.getInstalledRelatedApps().then((apps) => {
@@ -91,7 +91,6 @@ function AuthInner() {
     setIsVisible(true)
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault()
-      
       if (localStorage.getItem('readtalk-installed') === '1') return
       setDeferredPrompt(e)
     }
@@ -139,9 +138,10 @@ function AuthInner() {
   }, [isLoggedIn])
 
   const handleInstallClick = async () => {
-    // Udah terinstall -> OPEN, bawa user ke PWA
+    // Udah terinstall -> OPEN: buka URL full di tab baru, biar Chrome lempar ke PWA
+    // Jangan pake '/' doang, gak ke-trigger
     if (isInstalled) {
-      window.location.href = '/'
+      window.open(APP_URL, '_blank', 'noopener')
       return
     }
     if (!deferredPrompt || isInstalling) return
@@ -151,14 +151,12 @@ function AuthInner() {
     const { outcome } = await deferredPrompt.userChoice
     if (outcome === 'accepted') {
       setDeferredPrompt(null)
-      
       setTimeout(() => {
         setIsInstalled(true)
         setIsInstalling(false)
         localStorage.setItem('readtalk-installed', '1')
       }, 3000)
     } else {
-      
       setIsInstalling(false)
     }
   }
@@ -282,7 +280,6 @@ function AuthInner() {
   return (
     <div className="fixed inset-0 bg-ob-base-100 flex items-center justify-center z-[900]">
       <div className="bg-ob-base-100 text-ob-base-300 w-full max-w-[400px] p-[18px] box-border text-center">
-        
         <div className="relative w-40 h-40 flex items-center justify-center mb-2 mx-auto">
           <img src="/icons/192.png" alt="READTalk Logo" className={`w-24 h-24 rounded-3xl shadow-xl absolute z-10 bg-white transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${showLogo ? 'opacity-100 scale-100' : 'opacity-0 scale-75'}`} />
           <div className={`absolute w-full h-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${!showLogo ? 'opacity-100 scale-100' : 'opacity-0 scale-75'}`}>
@@ -295,7 +292,7 @@ function AuthInner() {
         </div>
         <h3 className="m-0 mb-2 text-xl leading-[26px] font-bold text-center">Welcome to READTalk</h3>
         <p className="text-xs leading-[18px] text-ob-base-100 m-0 mb-4 text-center">
-          By continuing, you agree to our <a href="https://readtalk.web.id/" target="_blank" rel="noopener noreferrer" className="text-ob-base-300 underline">Terms &amp; Conditions</a>
+          By continuing, you agree to our <a href={MAIN_URL} target="_blank" rel="noopener noreferrer" className="text-ob-base-300 underline">Terms &amp; Conditions</a>
         </p>
         <button onClick={handleLoginClick} disabled={isLoading} className="btn btn-primary add-size-base w-full">
           Agree and continue
