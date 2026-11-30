@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { ChatText, Phone, Heart, Globe, LockKey } from '@phosphor-icons/react/dist/ssr'
+import { broadcastSession, listenForSession, getSession } from '@/lib/guard'
 import { REGIONS } from '@/context/Regional'
 
 const AUTH_URL = 'https://auth.readtalk.web.id'
