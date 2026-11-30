@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Sidebar, SessionItem } from '@/components/Sidebar'
+import { Sidebar } from '@/components/Sidebar'
 import type { Session } from '@/components/Sidebar'
 import {
   ArrowLeft,
@@ -148,93 +148,62 @@ export default function SettingsPage() {
   }
 
   return (
-    <>
-      <style>{`
-        .st-shell { display: flex; width: 100%; height: 100dvh; background: #000; color: #fff; overflow: hidden; }
-        .st-page { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; background: #000; color: #fff; }
-        .st-header { display: flex; flex: none; align-items: center; gap: 12px; padding: 14px 16px 10px; background: #000; border-bottom: 1px solid rgba(255,255,255,0.08); z-index: 10; }
-        .st-back { display: none; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0; }
-        .st-back:hover { background: #1a1a1a; }
-        .st-title { flex: 1; font-size: 18px; font-weight: 700; }
-        .st-wrap { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; padding-bottom: 20px; width: 100%; box-sizing: border-box; }
-        .st-auth-test { border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 12px; background: #111; width: 100%; box-sizing: border-box; }
-        .st-auth-test-title { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #888; margin-bottom: 10px; }
-        .st-auth-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-        .st-auth-avatar { width: 36px; height: 36px; border-radius: 999px; background: #262626; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; flex-shrink: 0; }
-        .st-auth-avatar img { width: 100%; height: 100%; object-fit: cover; }
-        .st-auth-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .st-auth-username { font-size: 12px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .st-auth-kv { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
-        .st-auth-kv span:first-child { color: #888; flex-shrink: 0; }
-        .st-auth-kv span:last-child { text-align: right; word-break: break-all; }
-        .st-auth-ok { color: #4ade80; font-weight: 700; }
-        .st-auth-fail { color: #ff5555; font-weight: 700; }
-        .st-btn { border: 1px solid rgba(255,255,255,0.2); background: #1a1a1a; color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer; width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-        .st-btn-danger { background: #ec1313; color: #fff; border-color: #ec1313; }
-        @media (max-width: 768px) {
-          .st-header { padding: 12px 12px 8px; border-bottom: none; }
-          .st-back { display: flex; }
-          .st-wrap { padding-bottom: 80px; }
-        }
-      `}</style>
+    <div className="interactive flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden">
+      {!collapsed && (
+        <Sidebar
+          sessions={sessions}
+          activeId={activeId}
+          onSelect={(id) => { setActiveId(id); router.push('/') }}
+          onNewChat={handleNewChat}
+          onCollapse={() => setCollapsed(true)}
+          onOpenSettings={() => router.push('/settings')}
+        />
+      )}
 
-      <div className="st-shell">
-        {!collapsed && (
-          <Sidebar
-            sessions={sessions}
-            activeId={activeId}
-            onSelect={(id) => { setActiveId(id); router.push('/') }}
-            onNewChat={handleNewChat}
-            onCollapse={() => setCollapsed(true)}
-            onOpenSettings={() => router.push('/settings')}
-          />
-        )}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 relative bg-ob-base-100 text-ob-base-300">
+        <div className="flex flex-none items-center gap-3 px-4 py-3.5 pb-2.5 bg-ob-base-100 border-b border-ob-border z-10 max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
+          <button className="btn btn-ghost add-size-base square hidden max-md:flex shrink-0" aria-label="Back" onClick={() => router.back()}>
+            <ArrowLeft size={22} weight="bold" />
+          </button>
+          <div className="flex-1 text-lg font-bold">Settings</div>
+        </div>
 
-        <div className="st-page">
-          <div className="st-header">
-            <button className="st-back" aria-label="Back" onClick={() => router.back()}>
-              <ArrowLeft size={22} weight="bold" />
-            </button>
-            <div className="st-title">Settings</div>
-          </div>
-
-          <div className="st-wrap">
-            <div className="st-auth-test">
-              <div className="st-auth-test-title">Auth Test — Settings Page</div>
-              {auth.loading ? (
-                <div style={{ fontSize: 13, color: '#888' }}>Checking session...</div>
-              ) : (
-                <>
-                  <div className="st-auth-row">
-                    <div className="st-auth-avatar">
-                      {auth.user?.avatar ? <img src={auth.user.avatar} alt="" /> : (
-                        auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || <User size={20} />
-                      )}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div className="st-auth-name">{auth.user?.yourname || auth.user?.username || (auth.loggedIn ? 'Logged in (token captured)' : 'Not logged in')}</div>
-                      <div className="st-auth-username">{auth.user ? `@${auth.user.username || '-'}` : '—'}</div>
-                    </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 pb-5 w-full box-border max-md:pb-20">
+          <div className="border border-ob-border rounded-xl p-3 bg-ob-base-200 w-full box-border">
+            <div className="text-xs tracking-wider uppercase text-ob-base-100 mb-2.5">Auth Test — Settings Page</div>
+            {auth.loading ? (
+              <div className="text-[13px] text-ob-base-100">Checking session...</div>
+            ) : (
+              <>
+                <div className="flex items-center gap-2.5 mb-2.5">
+                  <div className="size-9 rounded-full bg-ob-base-400 text-ob-base-300 flex items-center justify-center font-bold overflow-hidden shrink-0">
+                    {auth.user?.avatar ? <img src={auth.user.avatar} alt="" className="w-full h-full object-cover" /> : (
+                      auth.user?.yourname?.[0]?.toUpperCase() || auth.user?.username?.[0]?.toUpperCase() || <User size={20} />
+                    )}
                   </div>
-                  <div className="st-auth-kv"><span>Status</span><span className={auth.loggedIn ? 'st-auth-ok' : 'st-auth-fail'}>{auth.loggedIn ? 'LOGGED IN' : 'NOT LOGGED IN'}</span></div>
-                  <div className="st-auth-kv"><span>Session</span><span className={auth.hasSession ? 'st-auth-ok' : 'st-auth-fail'}>{auth.hasSession ? 'ACTIVE' : 'EMPTY'}</span></div>
-                  <div className="st-auth-kv"><span>Source</span><span>{auth.source}</span></div>
-                  <div className="st-auth-kv"><span>Current URL</span><span style={{ fontSize: 10 }}>{typeof window !== 'undefined' ? window.location.href : '-'}</span></div>
-                  <div className="st-auth-kv"><span>Token</span><span>{auth.code ? `${auth.code.slice(0, 8)}...${auth.code.slice(-4)}` : '-'}</span></div>
-                  <div className="st-auth-kv"><span>Full Token</span><span style={{ fontSize: 10, wordBreak: 'break-all' }}>{auth.code || '-'}</span></div>
-                  <div className="st-auth-kv"><span>ID</span><span>{auth.user?.id || '-'}</span></div>
-                  {auth.user?.props && Object.entries(auth.user.props).filter(([k]) => k !== 'id').map(([k, v]) => (
-                    <div key={k} className="st-auth-kv"><span>{k}</span><span style={{ fontSize: 10, wordBreak: 'break-all' }}>{typeof v === 'object' ? JSON.stringify(v) : String(v ?? '-')}</span></div>
-                  ))}
-                  <div className="st-auth-kv"><span>Last check</span><span>{auth.lastChecked}</span></div>
-                  <button className="st-btn" onClick={refreshAuth}><ArrowsClockwise size={16} /> Recheck</button>
-                  {auth.loggedIn && (<button className="st-btn st-btn-danger" onClick={handleLogout}><SignOut size={16} /> Logout / Clear Token</button>)}
-                </>
-              )}
-            </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis text-ob-base-300">{auth.user?.yourname || auth.user?.username || (auth.loggedIn ? 'Logged in (token captured)' : 'Not logged in')}</div>
+                    <div className="text-xs text-ob-base-100 whitespace-nowrap overflow-hidden text-ellipsis">{auth.user ? `@${auth.user.username || '-'}` : '—'}</div>
+                  </div>
+                </div>
+                <div className="flex justify-between gap-2 text-xs py-1.5 border-t border-ob-border"><span className="text-ob-base-100 shrink-0">Status</span><span className={auth.loggedIn ? 'text-green-500 font-bold' : 'text-ob-destructive font-bold'}>{auth.loggedIn ? 'LOGGED IN' : 'NOT LOGGED IN'}</span></div>
+                <div className="flex justify-between gap-2 text-xs py-1.5 border-t border-ob-border"><span className="text-ob-base-100 shrink-0">Session</span><span className={auth.hasSession ? 'text-green-500 font-bold' : 'text-ob-destructive font-bold'}>{auth.hasSession ? 'ACTIVE' : 'EMPTY'}</span></div>
+                <div className="flex justify-between gap-2 text-xs py-1.5 border-t border-ob-border"><span className="text-ob-base-100 shrink-0">Source</span><span className="text-right break-all">{auth.source}</span></div>
+                <div className="flex justify-between gap-2 text-xs py-1.5 border-t border-ob-border"><span className="text-ob-base-100 shrink-0">Current URL</span><span className="text-[10px]">{typeof window !== 'undefined' ? window.location.href : '-'}</span></div>
+                <div className="flex justify-between gap-2 text-xs py-1.5 border-t border-ob-border"><span className="text-ob-base-100 shrink-0">Token</span><span>{auth.code ? `${auth.code.slice(0, 8)}...${auth.code.slice(-4)}` : '-'}</span></div>
+                <div className="flex justify-between gap-2 text-xs py-1.5 border-t border-ob-border"><span className="text-ob-base-100 shrink-0">Full Token</span><span className="text-[10px] break-all">{auth.code || '-'}</span></div>
+                <div className="flex justify-between gap-2 text-xs py-1.5 border-t border-ob-border"><span className="text-ob-base-100 shrink-0">ID</span><span>{auth.user?.id || '-'}</span></div>
+                {auth.user?.props && Object.entries(auth.user.props).filter(([k]) => k !== 'id').map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-2 text-xs py-1.5 border-t border-ob-border"><span className="text-ob-base-100 shrink-0">{k}</span><span className="text-[10px] break-all">{typeof v === 'object' ? JSON.stringify(v) : String(v ?? '-')}</span></div>
+                ))}
+                <div className="flex justify-between gap-2 text-xs py-1.5 border-t border-ob-border"><span className="text-ob-base-100 shrink-0">Last check</span><span>{auth.lastChecked}</span></div>
+                <button className="btn btn-secondary add-size-base w-full mt-2" onClick={refreshAuth}><ArrowsClockwise size={16} /> Recheck</button>
+                {auth.loggedIn && (<button className="btn btn-destructive add-size-base w-full mt-2" onClick={handleLogout}><SignOut size={16} /> Logout / Clear Token</button>)}
+              </>
+            )}
           </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }
