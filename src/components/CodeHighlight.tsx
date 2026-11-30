@@ -72,7 +72,7 @@ function renderInline(text: string) {
   const chunks = text.split(/(\*\*.*?\*\*|`.*?`)/g)
   return chunks.map((c, i) => {
     if (c.startsWith('**') && c.endsWith('**') && c.length > 4) return <strong key={i}>{c.slice(2, -2)}</strong>
-    if (c.startsWith('`') && c.endsWith('`') && c.length > 2) return <code key={i} style={{ background: 'rgba(128,128,128,0.2)', padding: '2px 6px', borderRadius: 4 }}>{c.slice(1, -1)}</code>
+    if (c.startsWith('`') && c.endsWith('`') && c.length > 2) return <code key={i} className="bg-ob-base-400 text-ob-base-300 px-1.5 py-0.5 rounded">{c.slice(1, -1)}</code>
     return <span key={i}>{c}</span>
   })
 }
@@ -86,14 +86,14 @@ function CodeBlock({ lang, code }: { lang: string, code: string }) {
   }
   const displayLang = lang !== 'code' ? normalizeLang(lang) : detectLang(code)
   return (
-    <div className="sk-code">
-      <div className="sk-code-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>{displayLang}</span>
-        <button onClick={copy} aria-label="Copy code" style={{ border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 6, color: 'inherit' }}>
+    <div className="interactive bg-ob-base-200 border border-ob-border rounded-xl overflow-hidden my-2 text-ob-base-300">
+      <div className="flex justify-between items-center px-3 py-1.5 bg-ob-base-300 border-b border-ob-border">
+        <span className="text-xs text-ob-base-100 lowercase">{displayLang}</span>
+        <button onClick={copy} aria-label="Copy code" className="btn btn-ghost add-size-sm square">
           {copied ? <Check size={16} weight="bold" /> : <Copy size={16} />}
         </button>
       </div>
-      <pre style={{ overflowX: 'auto', whiteSpace: 'pre', margin: 0, padding: '12px' }}>{highlightCode(code)}</pre>
+      <pre className="overflow-x-auto whitespace-pre m-0 p-3 text-[13px] leading-[1.6]">{highlightCode(code)}</pre>
     </div>
   )
 }
@@ -125,12 +125,12 @@ export function Markdown({ text }: { text: string }) {
       out.push(<CodeBlock key={key++} lang={lang} code={codeLines.join('\n')} />)
       continue
     }
-    if (line.startsWith('### ')) out.push(<h4 key={key++}>{renderInline(line.slice(4))}</h4>)
-    else if (line.startsWith('## ')) out.push(<h3 key={key++}>{renderInline(line.slice(3))}</h3>)
-    else if (line.startsWith('# ')) out.push(<h2 key={key++}>{renderInline(line.slice(2))}</h2>)
-    else if (line.startsWith('- ') || line.startsWith('* ')) out.push(<li key={key++} style={{ marginLeft: 16 }}>{renderInline(line.slice(2))}</li>)
+    if (line.startsWith('### ')) out.push(<h4 key={key++} className="text-base font-bold text-ob-base-300 my-2">{renderInline(line.slice(4))}</h4>)
+    else if (line.startsWith('## ')) out.push(<h3 key={key++} className="text-lg font-bold text-ob-base-300 my-2">{renderInline(line.slice(3))}</h3>)
+    else if (line.startsWith('# ')) out.push(<h2 key={key++} className="text-xl font-bold text-ob-base-300 my-2">{renderInline(line.slice(2))}</h2>)
+    else if (line.startsWith('- ') || line.startsWith('* ')) out.push(<li key={key++} className="ml-4 text-ob-base-300 text-sm leading-[1.6]">{renderInline(line.slice(2))}</li>)
     else if (!line.trim()) out.push(<br key={key++} />)
-    else out.push(<p key={key++} style={{ margin: '0 0 8px' }}>{renderInline(line)}</p>)
+    else out.push(<p key={key++} className="m-0 mb-2 text-ob-base-300 text-sm leading-[1.6]">{renderInline(line)}</p>)
     i++
   }
   return <>{out}</>
