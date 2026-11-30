@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./global.css";
@@ -41,21 +40,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="bg-ob-base-100">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-ob-base-100 text-ob-base-300`}
       >
         <ServiceWorkers />
         <Auth />
-        <div
-          style={{
-            display: "flex",
-            height: "100dvh",
-            overflow: "hidden",
-            background: "var(--background)",
-            color: "var(--foreground)",
-          }}
-        >
+        <div className="flex h-dvh overflow-hidden bg-ob-base-100">
           {children}
         </div>
       </body>
