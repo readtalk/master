@@ -11,6 +11,7 @@ import {
   PencilSimple,
   Trash,
 } from '@phosphor-icons/react'
+import { getSession, listenForSession, broadcastLogout } from '@/lib/guard'
 
 export type Session = { id: string; title: string }
 export type SidebarProps = {
@@ -27,98 +28,38 @@ export type SidebarProps = {
   onRenameSession?: (id: string, title: string) => void
 }
 
-type AuthTestUser = { id: string; username?: string; yourname?: string; avatar?: string | null; props?: Record<string, any> }
-type AuthTestState = {
-  loading: boolean
-  loggedIn: boolean
-  hasSession: boolean
-  code: string | null
-  user: AuthTestUser | null
-  lastChecked: string
-  source: string
-}
+type GuardUser = { id: string; username?: string; yourname?: string; avatar?: string | null; props?: Record<string, any> }
 
-const TOKEN_KEY = 'sidebar_token'
-const TOKEN_KEY_2 = 'token'
-const COOKIE_KEY = 'readtalk_token'
-
-function getCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null
+function parseUserFromValue(value: string | null): GuardUser | null {
+  if (!value) return null
   try {
-    const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'))
-    return m ? decodeURIComponent(m[1]) : null
-  } catch { return null }
-}
-function setCookie(name: string, value: string) {
-  if (typeof document === 'undefined') return
-  try { document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=2592000; SameSite=Lax` } catch {}
-}
-function deleteCookie(name: string) {
-  if (typeof document === 'undefined') return
-  try { document.cookie = `${name}=; path=/; max-age=0` } catch {}
-}
-
-function readTokenSync(): { token: string | null; source: string } {
-  if (typeof window === 'undefined') return { token: null, source: 'SSR' }
-  try {
-    const fromUrl = new URLSearchParams(window.location.search).get('token')
-    if (fromUrl) return { token: fromUrl, source: 'URL ?token=' }
-  } catch {}
-  const fromCookie = getCookie(COOKIE_KEY) || getCookie(TOKEN_KEY) || getCookie(TOKEN_KEY_2)
-  if (fromCookie) return { token: fromCookie, source: 'COOKIE' }
-  try {
-    const ls = localStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY_2)
-    if (ls) return { token: ls, source: 'LOCALSTORAGE' }
-    const ss = sessionStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY_2)
-    if (ss) return { token: ss, source: 'SESSIONSTORAGE' }
-  } catch {}
-  return { token: null, source: 'EMPTY - all locations empty' }
-}
-
-function saveTokenEverywhere(token: string) {
-  try {
-    localStorage.setItem(TOKEN_KEY, token)
-    localStorage.setItem(TOKEN_KEY_2, token)
-    sessionStorage.setItem(TOKEN_KEY, token)
-    sessionStorage.setItem(TOKEN_KEY_2, token)
-  } catch {}
-  setCookie(COOKIE_KEY, token)
-  setCookie(TOKEN_KEY, token)
-  setCookie(TOKEN_KEY_2, token)
-}
-
-function parseUser(token: string | null): AuthTestUser | null {
-  if (!token) return null
-  try {
-    const part = token.split('.')[1]
+    const part = value.split('.')[1]
     if (!part) return null
     const b64 = part.replace(/-/g, '+').replace(/_/g, '/')
     const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4)
     const payload = JSON.parse(atob(padded))
     const p = payload.properties || payload || {}
-    const id = p.id || payload.sub || payload.id || ''
-    const username = p.username || p.email || ''
-    const yourname = p.yourname || p.name || p.email || username || ''
-    const avatar = p.avatar || p.avatar_url || null
-    if (id || username || Object.keys(p).length > 0) {
-      return { id: String(id), username, yourname, avatar, props: p }
+    return {
+      id: String(p.id || payload.sub || payload.id || ''),
+      username: p.username || p.email || '',
+      yourname: p.yourname || p.name || p.email || p.username || '',
+      avatar: p.avatar || p.avatar_url || null,
+      props: p,
     }
-  } catch {}
-  return null
+  } catch { return null }
 }
 
-function getInitialAuth(): AuthTestState {
-  const { token, source } = readTokenSync()
-  if (token && typeof window !== 'undefined') {
-    try {
-      if (new URLSearchParams(window.location.search).get('token')) {
-        saveTokenEverywhere(token)
-        window.history.replaceState({}, '', window.location.pathname)
-      }
-    } catch {}
+function toAuthState(value: string | null) {
+  const loggedIn = Boolean(value)
+  return {
+    loading: false,
+    loggedIn,
+    hasSession: loggedIn,
+    code: value,
+    user: parseUserFromValue(value),
+    lastChecked: new Date().toLocaleTimeString(),
+    source: 'guard: read-value',
   }
-  const loggedIn = Boolean(token)
-  return { loading: false, loggedIn, hasSession: loggedIn, code: token, user: parseUser(token), lastChecked: new Date().toLocaleTimeString(), source }
 }
 
 export function SessionItem({ session, active, onSelect, onDelete, onRename }: { session: Session; active: boolean; onSelect?: () => void; onDelete?: () => void; onRename?: (title: string) => void }) {
@@ -170,30 +111,26 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
   const pathname = usePathname()
   const [showSheet, setShowSheet] = useState(false)
   const [showAuthTest, setShowAuthTest] = useState(false)
-  const [auth, setAuth] = useState<AuthTestState>(() => getInitialAuth())
+
+  // CARA dari CONTOH: render pertama langsung baca, gak nunggu effect
+  // ISTILAH dari guard.ts: getSession() = baca KEY = 'read-value'
+  const [auth, setAuth] = useState(() => toAuthState(getSession()))
 
   const refreshAuth = useCallback(() => {
-    const { token, source } = readTokenSync()
-    if (token && typeof window !== 'undefined') {
-      try {
-        if (new URLSearchParams(window.location.search).get('token')) {
-          saveTokenEverywhere(token)
-          window.history.replaceState({}, '', window.location.pathname)
-        }
-      } catch {}
-    }
-    const loggedIn = Boolean(token)
-    setAuth({ loading: false, loggedIn, hasSession: loggedIn, code: token, user: parseUser(token), lastChecked: new Date().toLocaleTimeString(), source })
+    setAuth(toAuthState(getSession()))
   }, [])
 
+  // CARA dari CONTOH: dengerin perubahan
+  // ISTILAH dari guard.ts: listenForSession() = dengerin CHANNEL = 'read-bridge' + storage KEY
   useEffect(() => {
     refreshAuth()
-    const onChanged = () => refreshAuth()
-    window.addEventListener('session-changed', onChanged)
-    window.addEventListener('storage', onChanged)
-    return () => { window.removeEventListener('session-changed', onChanged); window.removeEventListener('storage', onChanged) }
+    const unsub = listenForSession((value) => {
+      setAuth(toAuthState(value || null))
+    })
+    return unsub
   }, [refreshAuth])
 
+  // CARA dari CONTOH: Sidebar cuma kurir, broadcast biar Ratu bisa ambil
   useEffect(() => {
     if (typeof window !== 'undefined') {
       ;(window as any).readtalk_auth = { token: auth.code, user: auth.user, loggedIn: auth.loggedIn }
@@ -202,14 +139,15 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
   }, [auth])
 
   const handleLogout = () => {
-    try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY_2); sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY_2) } catch {}
-    deleteCookie(COOKIE_KEY); deleteCookie(TOKEN_KEY); deleteCookie(TOKEN_KEY_2)
+    // ISTILAH dari guard.ts: broadcastLogout()
+    broadcastLogout()
     refreshAuth()
   }
 
   const closeSheet = () => { setShowSheet(false); setShowAuthTest(false) }
   const handleGoChat = () => { closeSheet(); router.push('/') }
   const handleOpenSettings = () => { closeSheet(); router.push('/settings') }
+  // CARA dari CONTOH: Avatar cuma buka Auth Test, gak ngilangin list
   const handleAvatar = () => { setShowAuthTest(true); setShowSheet(true); refreshAuth() }
 
   const avatarNode = auth.user?.avatar ? (
@@ -251,6 +189,7 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     </div>
   )
 
+  // CARA dari CONTOH: Sidebar = PELAYAN. List gak di-gate loggedIn.
   const listContent = (
     <>
       {showAuthTest && authTestContent}
@@ -273,7 +212,6 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
 
   return (
     <div className="flex h-full bg-ob-base-100 text-ob-base-300 max-md:block max-md:h-auto">
-      {/* Rail - Desktop */}
       <div className="flex flex-col items-center shrink-0 w-[72px] h-full py-3 bg-ob-base-100 border-r border-ob-border max-md:hidden">
         <button className={`btn btn-ghost add-size-base square ${isChat ? 'bg-ob-base-300' : ''}`} title="Chat" aria-label="Chat" onClick={handleGoChat}><Chats size={24} /></button>
         <button className="flex items-center justify-center size-12 rounded-full cursor-pointer text-white bg-[radial-gradient(circle_at_30%_25%,#BFE9FF_0%,#00C6FF_28%,#4248C7_62%,#15166F_100%)] shadow-[0_8px_24px_rgba(0,198,255,0.45)]" title="New chat" aria-label="New chat" onClick={onNewChat}><Brain size={28} weight="fill" /></button>
@@ -282,10 +220,8 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
         <button className={`size-10 rounded-full bg-ob-base-400 text-ob-base-300 flex items-center justify-center font-bold text-base mt-2 overflow-hidden shrink-0 cursor-pointer p-0 ${showAuthTest ? 'outline-2 outline-ob-base-1000 outline-offset-2' : ''}`} title={auth.user?.yourname || auth.user?.username || 'Profile'} aria-label="Profile" onClick={handleAvatar}>{avatarNode}</button>
       </div>
 
-      {/* Panel - Desktop */}
       <div className="w-[260px] h-full bg-ob-base-100 border-r border-ob-border p-4 overflow-y-auto max-md:hidden">{listContent}</div>
 
-      {/* Bottom - Mobile */}
       <div className="hidden max-md:flex fixed left-0 right-0 bottom-0 z-50 items-center justify-between h-16 px-4 pb-[env(safe-area-inset-bottom)] bg-ob-base-100 border-t border-ob-border">
         <button className={`btn btn-ghost add-size-base square ${isChat ? 'bg-ob-base-300' : ''}`} aria-label="Chat" onClick={handleGoChat}><Chats size={26} /></button>
         <button className="flex items-center justify-center size-[52px] rounded-full text-white bg-[radial-gradient(circle_at_30%_25%,#BFE9FF_0%,#00C6FF_28%,#4248C7_62%,#15166F_100%)] shadow-[0_8px_24px_rgba(0,198,255,0.45)]" aria-label="New chat" onClick={() => { onNewChat?.(); closeSheet() }}><Brain size={28} weight="fill" /></button>
