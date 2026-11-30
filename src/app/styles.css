@@ -1,4 +1,3 @@
-/* ========== RESET & FRAME ========== */
 * {
   box-sizing: border-box;
 }
@@ -18,7 +17,6 @@
   color: #f9fafb;
 }
 
-/* ========== MAIN LAYOUT - 1 LAYOUT STABIL, NO MODE TENGAH ========== */
 .sk-main {
   position: relative;
   display: flex;
@@ -38,7 +36,6 @@
   overflow-y: auto;
 }
 
-/* ========== TOPBAR ========== */
 .sk-topbar {
   display: flex;
   align-items: center;
@@ -93,7 +90,6 @@
   color: #a9bfff !important;
 }
 
-/* ========== CONTENT / CHAT ========== */
 .sk-column {
   width: 100%;
   max-width: 840px;
@@ -111,7 +107,6 @@
   padding-bottom: 24px;
 }
 
-/* Welcome sekarang di tengah konten, BUKAN mindahin composer */
 .sk-welcome {
   display: flex;
   flex-direction: column;
@@ -221,7 +216,6 @@
   font-weight: 600;
 }
 
-/* ========== COMPOSER - SELALU DI BAWAH, GAK PINDAH-PINDAH ========== */
 .sk-composer {
   flex-shrink: 0;
   padding: 8px 0 14px;
@@ -322,7 +316,7 @@
   cursor: default;
 }
 
-/* ========== DIALOG / TOAST ========== */
+
 .sk-panel {
   position: fixed;
   inset: 0;
@@ -359,7 +353,6 @@
   z-index: 1100;
 }
 
-/* ========== MOBILE ========== */
 @media (max-width: 768px) {
   .sk-column {
     padding-left: 18px;
