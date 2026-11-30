@@ -11,7 +11,6 @@ import {
   PencilSimple,
   Trash,
 } from '@phosphor-icons/react'
-import { getSession, listenForSession, broadcastLogout } from '@/lib/guard'
 
 export type Session = { id: string; title: string }
 export type SidebarProps = {
@@ -29,6 +28,36 @@ export type SidebarProps = {
 }
 
 type GuardUser = { id: string; username?: string; yourname?: string; avatar?: string | null; props?: Record<string, any> }
+
+// --- pengganti lib/guard, taro di sini aja ---
+const TOKEN_KEY = 'token'
+const CHANNEL = 'readtalk-auth'
+
+function getSession() {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem(TOKEN_KEY)
+}
+function broadcastLogout() {
+  localStorage.removeItem(TOKEN_KEY)
+  try { new BroadcastChannel(CHANNEL).postMessage(null) } catch {}
+  window.dispatchEvent(new CustomEvent('session-changed', { detail: null }))
+}
+function listenForSession(cb: (v: string | null) => void) {
+  const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null
+  const onMsg = (e: MessageEvent) => cb(e.data)
+  const onStorage = (e: StorageEvent) => { if (e.key === TOKEN_KEY) cb(e.newValue) }
+  const onCustom = (e: Event) => cb((e as CustomEvent).detail)
+  ch?.addEventListener('message', onMsg)
+  window.addEventListener('storage', onStorage)
+  window.addEventListener('session-changed', onCustom)
+  return () => {
+    ch?.removeEventListener('message', onMsg)
+    ch?.close()
+    window.removeEventListener('storage', onStorage)
+    window.removeEventListener('session-changed', onCustom)
+  }
+}
+// --- selesai pengganti guard ---
 
 function parseUserFromValue(value: string | null): GuardUser | null {
   if (!value) return null
@@ -58,7 +87,7 @@ function toAuthState(value: string | null) {
     code: value,
     user: parseUserFromValue(value),
     lastChecked: new Date().toLocaleTimeString(),
-    source: 'guard: read-value',
+    source: 'localStorage: token',
   }
 }
 
@@ -112,16 +141,12 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
   const [showSheet, setShowSheet] = useState(false)
   const [showAuthTest, setShowAuthTest] = useState(false)
 
-  // CARA dari CONTOH: render pertama langsung baca, gak nunggu effect
-  // ISTILAH dari guard.ts: getSession() = baca KEY = 'read-value'
   const [auth, setAuth] = useState(() => toAuthState(getSession()))
 
   const refreshAuth = useCallback(() => {
     setAuth(toAuthState(getSession()))
   }, [])
 
-  // CARA dari CONTOH: dengerin perubahan
-  // ISTILAH dari guard.ts: listenForSession() = dengerin CHANNEL = 'read-bridge' + storage KEY
   useEffect(() => {
     refreshAuth()
     const unsub = listenForSession((value) => {
@@ -130,7 +155,6 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     return unsub
   }, [refreshAuth])
 
-  // CARA dari CONTOH: Sidebar cuma kurir, broadcast biar Ratu bisa ambil
   useEffect(() => {
     if (typeof window !== 'undefined') {
       ;(window as any).readtalk_auth = { token: auth.code, user: auth.user, loggedIn: auth.loggedIn }
@@ -139,7 +163,6 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
   }, [auth])
 
   const handleLogout = () => {
-    // ISTILAH dari guard.ts: broadcastLogout()
     broadcastLogout()
     refreshAuth()
   }
@@ -147,7 +170,6 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
   const closeSheet = () => { setShowSheet(false); setShowAuthTest(false) }
   const handleGoChat = () => { closeSheet(); router.push('/') }
   const handleOpenSettings = () => { closeSheet(); router.push('/settings') }
-  // CARA dari CONTOH: Avatar cuma buka Auth Test, gak ngilangin list
   const handleAvatar = () => { setShowAuthTest(true); setShowSheet(true); refreshAuth() }
 
   const avatarNode = auth.user?.avatar ? (
@@ -189,7 +211,6 @@ export function Sidebar({ sessions, activeId, onSelect, onNewChat, onOpenSetting
     </div>
   )
 
-  // CARA dari CONTOH: Sidebar = PELAYAN. List gak di-gate loggedIn.
   const listContent = (
     <>
       {showAuthTest && authTestContent}
