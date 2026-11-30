@@ -1,4 +1,3 @@
-//
 'use client'
 
 import { Suspense, useEffect, useState } from 'react'
@@ -34,6 +33,8 @@ function AuthInner() {
   const [isSaving, setIsSaving] = useState(false)
   const [isStandalone, setIsStandalone] = useState<boolean | null>(null)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
+  const [isInstalling, setIsInstalling] = useState(false)
+  const [isInstalled, setIsInstalled] = useState(false)
 
   useEffect(() => {
     if (pathname.startsWith('/@') || pathname.startsWith('/u/') || pathname === '/callback') {
@@ -61,8 +62,17 @@ function AuthInner() {
       e.preventDefault()
       setDeferredPrompt(e)
     }
+    const handleAppInstalled = () => {
+      setIsInstalled(true)
+      setIsInstalling(false)
+      setDeferredPrompt(null)
+    }
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
-    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    window.addEventListener('appinstalled', handleAppInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+      window.removeEventListener('appinstalled', handleAppInstalled)
+    }
   }, [pathname, searchParams])
 
   useEffect(() => {
@@ -95,11 +105,26 @@ function AuthInner() {
   }, [isLoggedIn])
 
   const handleInstallClick = async () => {
-    if (!deferredPrompt) return
+    // Udah terinstall -> OPEN, bawa user ke PWA
+    if (isInstalled) {
+      window.location.href = '/'
+      return
+    }
+    if (!deferredPrompt || isInstalling) return
+    // Optimistic UI: langsung grey, nutupin jeda Chrome
+    setIsInstalling(true)
     deferredPrompt.prompt()
     const { outcome } = await deferredPrompt.userChoice
     if (outcome === 'accepted') {
       setDeferredPrompt(null)
+      // Tahan grey selama jeda sampe appinstalled beneran ke-fire, kasih fallback
+      setTimeout(() => {
+        setIsInstalled(true)
+        setIsInstalling(false)
+      }, 3000)
+    } else {
+      // User cancel di dialog Chrome, balikin ke hitam
+      setIsInstalling(false)
     }
   }
 
@@ -201,8 +226,14 @@ function AuthInner() {
     return (
       <div className="fixed inset-0 bg-ob-base-100 flex items-center justify-center z-[900]">
         <div className="bg-ob-base-100 text-ob-base-300 w-full max-w-[400px] p-[18px] box-border text-center">
-          <button onClick={handleInstallClick} disabled={!deferredPrompt} className="btn btn-primary add-size-base w-full">
-            INSTALL
+          {/* Logo Android - di atas tombol, lebih besar */}
+          <div className="flex justify-center mb-4">
+            <svg width="72" height="72" viewBox="0 0 24 24" fill="currentColor" aria-label="Android">
+              <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0004.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0493L4.841 5.3978a.416.416 0 00-.5677-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6891-7.5743-6.1185-9.4396" />
+            </svg>
+          </div>
+          <button onClick={handleInstallClick} disabled={isInstalling || (!deferredPrompt && !isInstalled)} className={`btn btn-primary add-size-base w-full ${isInstalling ? 'opacity-50 cursor-not-allowed' : ''}`}>
+            {isInstalled ? 'OPEN' : isInstalling ? 'INSTALLING...' : 'INSTALL'}
           </button>
           <p className="text-xs leading-[18px] text-ob-base-100 m-0 mt-2 text-center">Progressive Web App</p>
         </div>
