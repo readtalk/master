@@ -1,5 +1,5 @@
 const CHANNEL = 'read-bridge'
-const KEY = 'read_value'
+const KEY = 'read-value'
 
 export function getSession(): string | null {
   try {
