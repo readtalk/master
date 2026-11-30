@@ -1,7 +1,7 @@
-//
+
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import "./global.css";
 import ServiceWorkers from "@/components/ServiceWorkers";
 import Auth from "./Auth";
 
@@ -21,13 +21,13 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "READTalk-Demo",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -41,13 +41,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" style={{ background: "#000000" }}>
-      <head>
-        <style>{`html,body{background:#000000 !important;margin:0;padding:0;}`}</style>
-      </head>
+    <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-        style={{ margin: 0, background: "#000000", color: "#ffffff" }}
       >
         <ServiceWorkers />
         <Auth />
@@ -56,7 +52,8 @@ export default function RootLayout({
             display: "flex",
             height: "100dvh",
             overflow: "hidden",
-            background: "#000000",
+            background: "var(--background)",
+            color: "var(--foreground)",
           }}
         >
           {children}
