@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ArrowUp, Atom, Copy, Globe, Microphone, Paperclip } from '@phosphor-icons/react'
+import { ArrowUp, Atom, Globe, Microphone, Paperclip } from '@phosphor-icons/react'
 
 type Message = { role: string; content: string }
 
@@ -74,76 +74,58 @@ export default function AIChatPage() {
   const hasMessages = messages.length > 0 || streamingText.length > 0
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: '#000', color: '#fff' }}>
-      <style>{`
-        .pg-chat-area { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 16px; }
-        .pg-bubble-user { align-self: flex-end; background: #1a1a1a; color: #fff; padding: 12px 16px; border-radius: 16px 16px 4px 16px; max-width: 85%; font-size: 14px; line-height: 1.5; }
-        .pg-bubble-ai { align-self: flex-start; background: transparent; color: #e5e5e5; padding: 0; max-width: 85%; font-size: 14px; line-height: 1.6; }
-        .pg-ai-label { font-size: 12px; font-weight: 700; color: #888; margin-bottom: 4px; }
-        .pg-composer { flex: none; padding: 16px 20px; background: #000; border-top: 1px solid rgba(255,255,255,0.08); }
-        .pg-input-box { background: #111; border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-        .pg-input { width: 100%; background: transparent; border: none; outline: none; color: #fff; font-size: 14px; resize: none; }
-        .pg-input::placeholder { color: #555; }
-        .pg-composer-row { display: flex; align-items: center; gap: 8px; }
-        .pg-pill { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15); background: transparent; color: #888; font-size: 12px; cursor: pointer; }
-        .pg-pill-active { background: #fff; color: #000; border-color: #fff; }
-        .pg-send-btn { margin-left: auto; width: 36px; height: 36px; border-radius: 999px; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-        .pg-send-btn:disabled { background: #222; color: #555; cursor: not-allowed; }
-        .pg-send-btn:not(:disabled) { background: #fff; color: #000; }
-        .pg-welcome { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; }
-      `}</style>
-
-      <div ref={scrollRef} className="pg-chat-area">
+    <div className="interactive flex flex-col w-full h-dvh bg-ob-base-100 text-ob-base-300">
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-6 flex flex-col gap-4">
         {!hasMessages ? (
-          <div className="pg-welcome">
-            <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Ada yang bisa saya bantu?</h1>
+          <div className="flex-1 flex items-center justify-center text-center">
+            <h1 className="text-2xl font-bold m-0">Ada yang bisa saya bantu?</h1>
           </div>
         ) : (
           <>
             {messages.map((m, i) => (
               m.role === 'user' ? (
-                <div key={i} className="pg-bubble-user">{m.content}</div>
+                <div key={i} className="self-end bg-ob-base-300 text-ob-base-300 px-4 py-3 rounded-2xl rounded-br-[4px] max-w-[85%] text-sm leading-[1.5]">{m.content}</div>
               ) : (
-                <div key={i} className="pg-bubble-ai">
-                  <div className="pg-ai-label">Anna Laura AI</div>
+                <div key={i} className="self-start bg-transparent text-ob-base-300 max-w-[85%] text-sm leading-[1.6]">
+                  <div className="text-xs font-bold text-ob-base-100 mb-1">Anna Laura AI</div>
                   <div>{m.content}</div>
                 </div>
               )
             ))}
             {streamingText && (
-              <div className="pg-bubble-ai">
-                <div className="pg-ai-label">Anna Laura AI</div>
-                <div>{streamingText}<span style={{ opacity: 0.5 }}>▍</span></div>
+              <div className="self-start bg-transparent text-ob-base-300 max-w-[85%] text-sm leading-[1.6]">
+                <div className="text-xs font-bold text-ob-base-100 mb-1">Anna Laura AI</div>
+                <div>{streamingText}<span className="opacity-50">▍</span></div>
               </div>
             )}
             {isStreaming && !streamingText && (
-              <div className="pg-bubble-ai"><div className="pg-ai-label">Anna Laura AI</div><div style={{ color: '#666' }}>Berpikir...</div></div>
+              <div className="self-start bg-transparent text-ob-base-300 max-w-[85%] text-sm leading-[1.6]"><div className="text-xs font-bold text-ob-base-100 mb-1">Anna Laura AI</div><div className="text-ob-base-100">Berpikir...</div></div>
             )}
           </>
         )}
       </div>
 
-      <div className="pg-composer">
-        <div className="pg-input-box">
+      <div className="flex-none px-5 py-4 bg-ob-base-100 border-t border-ob-border">
+        <div className="bg-ob-base-200 border border-ob-border rounded-2xl p-3 flex flex-col gap-2">
           <textarea
-            className="pg-input"
+            className="w-full bg-transparent border-0 outline-none text-ob-base-300 text-sm resize-none placeholder:text-ob-base-100"
             rows={2}
             placeholder="Enter a message"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
           />
-          <div className="pg-composer-row">
-            <button className={deepThink ? 'pg-pill pg-pill-active' : 'pg-pill'} onClick={() => setDeepThink(!deepThink)}>
+          <div className="flex items-center gap-2">
+            <button className={deepThink ? 'btn btn-primary add-size-sm' : 'btn btn-secondary add-size-sm'} onClick={() => setDeepThink(!deepThink)}>
               <Atom size={14} /> DeepThink
             </button>
-            <button className={searchEnabled ? 'pg-pill pg-pill-active' : 'pg-pill'} onClick={() => setSearchEnabled(!searchEnabled)}>
+            <button className={searchEnabled ? 'btn btn-primary add-size-sm' : 'btn btn-secondary add-size-sm'} onClick={() => setSearchEnabled(!searchEnabled)}>
               <Globe size={14} /> Search
             </button>
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
-              <button className="pg-pill" style={{ padding: 8 }}><Microphone size={16} /></button>
-              <button className="pg-pill" style={{ padding: 8 }}><Paperclip size={16} /></button>
-              <button className="pg-send-btn" disabled={!canSend} onClick={handleSend}>
+            <div className="ml-auto flex gap-1">
+              <button className="btn btn-ghost add-size-sm square"><Microphone size={16} /></button>
+              <button className="btn btn-ghost add-size-sm square"><Paperclip size={16} /></button>
+              <button className="btn btn-primary add-size-sm square rounded-full disabled:opacity-50 disabled:cursor-not-allowed" disabled={!canSend} onClick={handleSend}>
                 <ArrowUp size={18} weight="bold" />
               </button>
             </div>
