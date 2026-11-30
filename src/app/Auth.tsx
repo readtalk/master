@@ -52,6 +52,28 @@ function AuthInner() {
     }
     const checkStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as unknown as { standalone?: boolean }).standalone === true
     setIsStandalone(checkStandalone)
+
+    
+    if (localStorage.getItem('readtalk-installed') === '1') {
+      setIsInstalled(true)
+    }
+    
+    if (checkStandalone) {
+      setIsInstalled(true)
+      localStorage.setItem('readtalk-installed', '1')
+    }
+
+    
+    const nav = window.navigator as unknown as { getInstalledRelatedApps?: () => Promise<{ platform: string }[]> }
+    if (nav.getInstalledRelatedApps) {
+      nav.getInstalledRelatedApps().then((apps) => {
+        if (apps.length > 0) {
+          setIsInstalled(true)
+          localStorage.setItem('readtalk-installed', '1')
+        }
+      }).catch(() => {})
+    }
+
     const tokenInUrl = searchParams.get('token')
     if (tokenInUrl) {
       localStorage.setItem('session', tokenInUrl)
@@ -69,12 +91,15 @@ function AuthInner() {
     setIsVisible(true)
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault()
+      
+      if (localStorage.getItem('readtalk-installed') === '1') return
       setDeferredPrompt(e)
     }
     const handleAppInstalled = () => {
       setIsInstalled(true)
       setIsInstalling(false)
       setDeferredPrompt(null)
+      localStorage.setItem('readtalk-installed', '1')
     }
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
     window.addEventListener('appinstalled', handleAppInstalled)
@@ -126,13 +151,14 @@ function AuthInner() {
     const { outcome } = await deferredPrompt.userChoice
     if (outcome === 'accepted') {
       setDeferredPrompt(null)
-      // Tahan grey selama jeda sampe appinstalled beneran ke-fire, kasih fallback
+      
       setTimeout(() => {
         setIsInstalled(true)
         setIsInstalling(false)
+        localStorage.setItem('readtalk-installed', '1')
       }, 3000)
     } else {
-      // User cancel di dialog Chrome, balikin ke hitam
+      
       setIsInstalling(false)
     }
   }
@@ -256,7 +282,7 @@ function AuthInner() {
   return (
     <div className="fixed inset-0 bg-ob-base-100 flex items-center justify-center z-[900]">
       <div className="bg-ob-base-100 text-ob-base-300 w-full max-w-[400px] p-[18px] box-border text-center">
-        {/* Persis CONTOH: Logo <-> Cluster Phosphor, gantian tiap 2500ms */}
+        
         <div className="relative w-40 h-40 flex items-center justify-center mb-2 mx-auto">
           <img src="/icons/192.png" alt="READTalk Logo" className={`w-24 h-24 rounded-3xl shadow-xl absolute z-10 bg-white transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${showLogo ? 'opacity-100 scale-100' : 'opacity-0 scale-75'}`} />
           <div className={`absolute w-full h-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${!showLogo ? 'opacity-100 scale-100' : 'opacity-0 scale-75'}`}>
