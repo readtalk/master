@@ -121,13 +121,6 @@ function getInitialAuth(): AuthTestState {
   return { loading: false, loggedIn, hasSession: loggedIn, code: token, user: parseUser(token), lastChecked: new Date().toLocaleTimeString(), source }
 }
 
-// Mapping lama -> baru:
-// .sk-shell -> flex h-full bg-ob-base-100 text-ob-base-300
-// .sk-rail -> flex flex-col items-center w-[72px] h-full py-3 bg-ob-base-100 border-r border-ob-border
-// .sk-panel -> w-[260px] h-full bg-ob-base-100 border-r border-ob-border p-4 overflow-y-auto
-// .sk-item -> flex items-center h-10 px-2.5 rounded-xl text-sm text-ob-base-300 hover:bg-ob-base-300
-// .sk-item-active -> bg-ob-base-300
-
 export function SessionItem({ session, active, onSelect, onDelete, onRename }: { session: Session; active: boolean; onSelect?: () => void; onDelete?: () => void; onRename?: (title: string) => void }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(session.title)
