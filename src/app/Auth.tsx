@@ -48,7 +48,6 @@ function AuthInner() {
     return () => clearInterval(interval)
   }, [])
 
-  // Dengerin dari tab lain via guard.ts
   useEffect(() => {
     const cleanup = listenForSession((value) => {
       if (value) {
@@ -89,7 +88,6 @@ function AuthInner() {
       }).catch(() => {})
     }
 
-    // Cuma Auth.tsx yang boleh baca ?token= dari URL, habis itu langsung disebar via guard
     const valueInUrl = searchParams.get('token')
     if (valueInUrl) {
       broadcastSession(valueInUrl)
