@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { ChatText, Phone, Heart, Globe, LockKey } from '@phosphor-icons/react/dist/ssr'
-import { broadcastSession, listenForSession, getSession } from '@/lib/guard'
+import { broadcastSession, listenForSession, getSession, broadcastLogout } from '@/lib/guard'
 import { REGIONS } from '@/context/Regional'
 
 const AUTH_URL = 'https://auth.readtalk.web.id'
@@ -48,6 +48,20 @@ function AuthInner() {
     return () => clearInterval(interval)
   }, [])
 
+  // Dengerin dari tab lain via guard.ts
+  useEffect(() => {
+    const cleanup = listenForSession((value) => {
+      if (value) {
+        setIsLoggedIn(true)
+        setIsVisible(true)
+      } else {
+        setIsLoggedIn(false)
+        setIsVisible(true)
+      }
+    })
+    return cleanup
+  }, [])
+
   useEffect(() => {
     if (pathname.startsWith('/@') || pathname.startsWith('/u/') || pathname === '/callback') {
       setIsVisible(false)
@@ -75,15 +89,16 @@ function AuthInner() {
       }).catch(() => {})
     }
 
-    const tokenInUrl = searchParams.get('token')
-    if (tokenInUrl) {
-      localStorage.setItem('session', tokenInUrl)
+    // Cuma Auth.tsx yang boleh baca ?token= dari URL, habis itu langsung disebar via guard
+    const valueInUrl = searchParams.get('token')
+    if (valueInUrl) {
+      broadcastSession(valueInUrl)
       const url = new URL(window.location.href)
       url.searchParams.delete('token')
       window.history.replaceState({}, '', url.toString())
     }
-    const session = localStorage.getItem('session')
-    if (tokenInUrl || session) {
+    const session = getSession()
+    if (valueInUrl || session) {
       setIsLoggedIn(true)
       setIsVisible(true)
       return
@@ -111,7 +126,7 @@ function AuthInner() {
 
   useEffect(() => {
     if (!isLoggedIn) return
-    const session = localStorage.getItem('session')
+    const session = getSession()
     if (!session) return
     setIsProfileLoading(true)
     fetch(`${AUTH_URL}/settings`, {
@@ -119,7 +134,7 @@ function AuthInner() {
     })
       .then(async (res) => {
         if (res.status === 401) {
-          localStorage.removeItem('session')
+          broadcastLogout()
           setIsLoggedIn(false)
           return null
         }
@@ -139,14 +154,11 @@ function AuthInner() {
   }, [isLoggedIn])
 
   const handleInstallClick = async () => {
-    // Udah terinstall -> OPEN: buka URL full di tab baru, biar Chrome lempar ke PWA
-    // Jangan pake '/' doang, gak ke-trigger
     if (isInstalled) {
       window.open(APP_URL, '_blank', 'noopener')
       return
     }
     if (!deferredPrompt || isInstalling) return
-    // Optimistic UI: langsung grey, nutupin jeda Chrome
     setIsInstalling(true)
     deferredPrompt.prompt()
     const { outcome } = await deferredPrompt.userChoice
@@ -171,7 +183,7 @@ function AuthInner() {
 
   const handleSaveProfile = async () => {
     if (!formUsername.trim() || !formYourname.trim() || !formDob || !formLocation.trim()) return
-    const session = localStorage.getItem('session')
+    const session = getSession()
     if (!session) return
     setIsSaving(true)
     try {
@@ -205,7 +217,6 @@ function AuthInner() {
 
   if (!isVisible || isLoggedIn === null || isStandalone === null) return null
 
-  // Loading state - pake animate-refresh dari global.css
   if (isLoading || (isLoggedIn && isProfileLoading)) {
     return (
       <div className="fixed inset-0 z-[900] flex items-center justify-center bg-ob-base-100 text-ob-base-300">
@@ -224,7 +235,6 @@ function AuthInner() {
           <div className="bg-ob-base-100 text-ob-base-300 w-full max-w-[400px] p-[18px] box-border">
             <h3 className="m-0 mb-2 text-xl leading-[26px] font-bold text-center">Complete Your Profile</h3>
             <p className="text-xs leading-[18px] text-ob-base-100 m-0 mb-4 text-center">Please fill in your details to continue.</p>
-
             <div className="mb-3">
               <label className="block text-xs font-medium text-ob-base-100 mb-1">Username</label>
               <input type="text" value={formUsername} onChange={(e) => setFormUsername(e.target.value)} placeholder="e.g. johndoe" className="add-focus add-size-base w-full rounded-xl border border-ob-border bg-ob-base-200 text-ob-base-300 text-base outline-none px-3" />
@@ -260,7 +270,6 @@ function AuthInner() {
     return (
       <div className="fixed inset-0 bg-ob-base-100 flex items-center justify-center z-[900]">
         <div className="bg-ob-base-100 text-ob-base-300 w-full max-w-[400px] p-[18px] box-border text-center">
-          {/* Logo Android + iOS - di atas tombol, ukuran tetep 72 */}
           <div className="flex justify-center items-center gap-4 mb-4">
             <svg width="72" height="72" viewBox="0 0 24 24" fill="currentColor" aria-label="Android">
               <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0004.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0493L4.841 5.3978a.416.416 0 00-.5677-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6891-7.5743-6.1185-9.4396" />
