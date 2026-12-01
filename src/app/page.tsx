@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Sidebar } from '@/components/Sidebar'
+import { Sidebar, SessionItem } from '@/components/Sidebar'
 import type { Session } from '@/components/Sidebar'
 import { DotsThreeVertical, Brain, GearSix, ArrowUp, ArrowLeft, Atom, Globe, Microphone, Paperclip } from '@phosphor-icons/react'
 
@@ -23,7 +23,6 @@ export default function Home() {
   const [searchEnabled, setSearchEnabled] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // Resizable: Sidebar 35% (25% - 45%), Chat 60%
   const [leftPercent, setLeftPercent] = useState(35)
   const containerRef = useRef<HTMLDivElement>(null)
   const isDragging = useRef(false)
@@ -84,7 +83,6 @@ export default function Home() {
     setMessages(history)
     setIsStreaming(true)
     setStreamingText('')
-
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('session') || '' : ''
       const res = await fetch('/api/ai/chat', {
@@ -127,19 +125,52 @@ export default function Home() {
     <div
       ref={containerRef}
       style={{ '--sidebar-w': `${leftPercent}%` } as React.CSSProperties}
-      className="flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden md:[&>*:first-child]:w-[var(--sidebar-w)] md:[&>*:first-child]:shrink-0 md:[&>*:first-child]:overflow-hidden"
+      className="flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden"
     >
+      {/* === WILAYAH PAGE SIDEBAR === */}
       {!collapsed && (
-        <Sidebar
-          sessions={sessions}
-          activeId={activeId}
-          onSelect={handleSelect}
-          onNewChat={handleNewChat}
-          onCollapse={() => setCollapsed(true)}
-          onOpenSettings={goSettings}
-          onDeleteSession={handleDelete}
-          onRenameSession={handleRename}
-        />
+        <div
+          className="flex shrink-0 overflow-hidden max-md:hidden"
+          style={{ width: 'var(--sidebar-w)' }}
+        >
+          {/* Sidebar = cuma icons */}
+          <Sidebar
+            sessions={sessions}
+            activeId={activeId}
+            onSelect={handleSelect}
+            onNewChat={handleNewChat}
+            onCollapse={() => setCollapsed(true)}
+            onOpenSettings={goSettings}
+            onDeleteSession={handleDelete}
+            onRenameSession={handleRename}
+          />
+
+          {/* HEADER + LIST = 1 kolom, bareng di page */}
+          <div className="flex flex-col flex-1 min-w-0 h-full bg-ob-base-100 border-r border-ob-border">
+            {/* HEADER mentok selebar List */}
+            <div className="flex flex-none items-center gap-2 px-4 py-3.5 border-b border-ob-border">
+              <div className="flex-1 text-lg font-bold truncate">READTalk</div>
+            </div>
+
+            {/* LIST / SESSION - patokannya tulisan ini */}
+            <div className="flex-1 overflow-y-auto p-4">
+              {sessions.length === 0 ? (
+                <div className="text-[13px] text-ob-base-100 px-2.5 py-3">No chats yet — start a new chat.</div>
+              ) : (
+                sessions.map((s) => (
+                  <SessionItem
+                    key={s.id}
+                    session={s}
+                    active={s.id === activeId}
+                    onSelect={() => handleSelect(s.id)}
+                    onDelete={() => handleDelete(s.id)}
+                    onRename={(title) => handleRename(s.id, title)}
+                  />
+                ))
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Resizer */}
@@ -150,15 +181,13 @@ export default function Home() {
         />
       )}
 
+      {/* === CHATROOM === */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
-        {/* Header */}
         <div className="flex flex-none items-center gap-2 px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
-          {/* Mobile: Back replaces brand position */}
           <button className="btn btn-ghost add-size-base square hidden max-md:flex shrink-0" aria-label="Back" onClick={() => setActiveId('')}>
             <ArrowLeft size={22} weight="bold" />
           </button>
-          {/* Desktop: brand, Mobile: active title */}
-          <div className="flex-1 text-lg font-bold truncate max-md:hidden">READTalk</div>
+          <div className="flex-1 text-lg font-bold truncate max-md:hidden">{activeTitle}</div>
           <div className="flex-1 text-lg font-bold truncate hidden max-md:block">{activeTitle}</div>
           <div className="relative">
             <button className="btn btn-ghost add-size-base square" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
@@ -209,7 +238,6 @@ export default function Home() {
               )}
             </div>
 
-            {/* Composer */}
             <div className="flex-none px-5 py-4 bg-ob-base-100 border-t border-ob-border">
               <div className="bg-ob-base-200 border border-ob-border rounded-2xl p-3 flex flex-col gap-2">
                 <textarea
@@ -250,7 +278,6 @@ export default function Home() {
         )}
       </div>
 
-      {/* FAB */}
       <button className="hidden max-md:flex items-center justify-center fixed right-4 bottom-20 z-[55] size-14 rounded-full cursor-pointer text-white bg-[radial-gradient(circle_at_30%_25%,#BFE9FF_0%,#00C6FF_28%,#4248C7_62%,#15166F_100%)] shadow-[0_8px_24px_rgba(0,198,255,0.45)]">
         <Brain size={28} weight="fill" />
       </button>
