@@ -23,39 +23,22 @@ export default function Home() {
   const [searchEnabled, setSearchEnabled] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // === FORMULA 60-35 + 5 ===
-  // 5% = NavRail / BottomNav (udah di dalem Sidebar, gak usah dibikin lagi)
-  // 60% = List Chat, 35% = Chat Area
-  // Jadi blok Sidebar = 65%, Chat = 35%
-  const [leftPercent, setLeftPercent] = useState(65)
+  // === FORMULA GESER LOE - GAK GUE UBAH ===
+  // 5% NavRail/BottomNav udah di dalem Sidebar
+  // 35% Sidebar, 60% Chat
+  const [leftPercent, setLeftPercent] = useState(35)
   const containerRef = useRef<HTMLDivElement>(null)
-  const dragMode = useRef<'center' | 'right' | null>(null)
-  const dragStartX = useRef(0)
-  const dragStartLeft = useRef(65)
-
-  const startDrag = (mode: 'center' | 'right') => (e: React.MouseEvent) => {
-    dragMode.current = mode
-    dragStartX.current = e.clientX
-    dragStartLeft.current = leftPercent
-  }
+  const isDragging = useRef(false)
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
-      if (!dragMode.current || !containerRef.current) return
+      if (!isDragging.current || !containerRef.current) return
       const rect = containerRef.current.getBoundingClientRect()
-      const delta = ((e.clientX - dragStartX.current) / rect.width) * 100
-      let p = dragStartLeft.current
-      if (dragMode.current === 'center') {
-        // Garis tengah: geser kanan = Sidebar membesar
-        p = dragStartLeft.current + delta
-      } else {
-        // Garis kanan: geser kanan = Chat membesar, Sidebar mengecil
-        p = dragStartLeft.current - delta
-      }
-      p = Math.min(Math.max(p, 55), 75)
+      let p = ((e.clientX - rect.left) / rect.width) * 100
+      p = Math.min(Math.max(p, 25), 45)
       setLeftPercent(p)
     }
-    const stop = () => { dragMode.current = null }
+    const stop = () => { isDragging.current = false }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', stop)
     return () => {
@@ -137,12 +120,12 @@ export default function Home() {
   const hasMessages = messages.length > 0 || streamingText.length > 0
 
   return (
-    // TETEP KAYA ASLI LOE: bg-ob-base-100, MENTOK, GAK ADA #F5F5F5, GAK ADA p-2 / rounded
+    // BENERIN: MENTOK, bg-ob-base-100, GAK ADA #F5F5F5, GAK ADA p-2 / gap-2 / rounded
     <div ref={containerRef} className="flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden">
 
-      {/* SIDEBAR - SATU DOANG, GAK DIDUPLIKAT */}
-      {/* KUNCI BOTTOMNAV: width cuma berlaku di Desktop (md:w-[...]) */}
-      {/* Di HP: w-auto, jadi Sidebar bebas ngatur sendiri jadi BottomNav */}
+      {/* SIDEBAR 35% - NavRail 5% + BottomNav udah di dalem sini, dari bahan dasar loe */}
+      {/* BENERIN: Gak pake hidden md:block lagi, biar BottomNav HP balik */}
+      {/* Di HP: w-auto, Sidebar bebas jadi BottomNav. Di Desktop: w-35% bisa digeser */}
       {!collapsed && (
         <div
           style={{ '--sidebar-w': `${leftPercent}%` } as React.CSSProperties}
@@ -161,22 +144,21 @@ export default function Home() {
         </div>
       )}
 
-      {/* BATAS GESER TENGAH - antara Sidebar | Chat */}
+      {/* GARIS GESER - 1 doang, tengah, mentok, gak pake rounded-full */}
       {!collapsed && (
         <div
-          onMouseDown={startDrag('center')}
+          onMouseDown={() => { isDragging.current = true }}
           className="hidden md:block w-[4px] shrink-0 cursor-col-resize bg-ob-border hover:bg-ob-focus active:bg-ob-focus"
         />
       )}
 
-      {/* CHAT AREA - 35% */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
-        {/* Topbar */}
+      {/* CHAT AREA 60% - NGALAH OTOMATIS, mentok, gak pake rounded-2xl */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 relative bg-ob-base-100">
+        {/* Topbar - tetep kayak versi loe ini */}
         <div className="flex flex-none items-center justify-between px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
           <div className="text-lg font-bold">READTalk</div>
           <div className="relative">
             <button className="btn btn-ghost add-size-base square" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
-              {/* UDAH VERTICAL ⋮ */}
               <DotsThreeVertical size={28} weight="bold" />
             </button>
             {showDotMenu && (
@@ -264,15 +246,6 @@ export default function Home() {
           </div>
         )}
       </div>
-
-      {/* BATAS GESER KANAN - ujung paling kanan */}
-      {/* Ini yang tadi kurang. Kecil doang, 4px, tapi bisa digeser */}
-      {!collapsed && (
-        <div
-          onMouseDown={startDrag('right')}
-          className="hidden md:block w-[4px] shrink-0 cursor-col-resize bg-ob-border hover:bg-ob-focus active:bg-ob-focus"
-        />
-      )}
 
       {/* FAB Mobile - brand gradient dipertahanin */}
       <button className="hidden max-md:flex items-center justify-center fixed right-4 bottom-20 z-[55] size-14 rounded-full cursor-pointer text-white bg-[radial-gradient(circle_at_30%_25%,#BFE9FF_0%,#00C6FF_28%,#4248C7_62%,#15166F_100%)] shadow-[0_8px_24px_rgba(0,198,255,0.45)]">
