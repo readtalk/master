@@ -65,7 +65,7 @@ export default function Home() {
 
   const handleNewChat = () => {
     const id = String(Date.now())
-    setSessions((s) => [{ id, title: 'Chat baru' }, ...s])
+    setSessions((s) => [{ id, title: 'New Chat' }, ...s])
     setActiveId(id)
   }
 
@@ -121,7 +121,7 @@ export default function Home() {
       setMessages([...history, { role: 'assistant', content: full }])
       setStreamingText('')
     } catch (e) {
-      setMessages([...history, { role: 'assistant', content: 'Maaf, gagal terhubung ke AI.' }])
+      setMessages([...history, { role: 'assistant', content: 'Sorry, failed connecting AI.' }])
     } finally {
       setIsStreaming(false)
     }
@@ -129,7 +129,7 @@ export default function Home() {
 
   const canSend = inputValue.trim().length > 0 && !isStreaming
   const hasMessages = messages.length > 0 || streamingText.length > 0
-  const activeTitle = sessions.find((s) => s.id === activeId)?.title || 'READTalk'
+  const activeTitle = sessions.find((s) => s.id === activeId)?.title || 'Users'
 
   return (
     <div
@@ -224,7 +224,7 @@ export default function Home() {
             <div className="flex-1 min-h-0 overflow-y-auto px-5 py-6 flex flex-col gap-4" ref={scrollRef}>
               {!hasMessages ? (
                 <div className="flex-1 flex items-center justify-center text-center">
-                  <h1 className="text-2xl font-bold m-0">Ada yang bisa saya bantu?</h1>
+                  <h1 className="text-2xl font-bold m-0">can I help you today?</h1>
                 </div>
               ) : (
                 <>
@@ -263,7 +263,7 @@ export default function Home() {
                 />
                 <div className="flex items-center gap-2">
                   <button className={deepThink ? 'btn btn-primary add-size-sm' : 'btn btn-secondary add-size-sm'} onClick={() => setDeepThink(!deepThink)}>
-                    <Atom size={14} /> DeepThink
+                    <Atom size={14} /> LauraThink
                   </button>
                   <button className={searchEnabled ? 'btn btn-primary add-size-sm' : 'btn btn-secondary add-size-sm'} onClick={() => setSearchEnabled(!searchEnabled)}>
                     <Globe size={14} /> Search
