@@ -14,8 +14,7 @@
 	},
     "pattern": "app.readtalk.web.id",
       "zone_name": "readtalk.web.id"
-    }
-  ],
+    },
 	"observability": {
 		"enabled": true
 	},
