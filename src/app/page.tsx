@@ -23,8 +23,10 @@ export default function Home() {
   const [searchEnabled, setSearchEnabled] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // === FORMULA GESER 5% + 35% + 60% ===
-  const [leftPercent, setLeftPercent] = useState(35)
+  // === FORMULA GESER 60-35 + 5 ===
+  // Sidebar block = 65% (5% NavRail + 60% List) -> Chat = 35%
+  // Default 65%, bisa digeser 55% - 75%
+  const [leftPercent, setLeftPercent] = useState(65)
   const containerRef = useRef<HTMLDivElement>(null)
   const isDragging = useRef(false)
 
@@ -33,9 +35,7 @@ export default function Home() {
       if (!isDragging.current || !containerRef.current) return
       const rect = containerRef.current.getBoundingClientRect()
       let p = ((e.clientX - rect.left) / rect.width) * 100
-      // Batas geser: Sidebar gak boleh < 25% dan > 45%
-      // Jadi Chat otomatis 70% - 50%
-      p = Math.min(Math.max(p, 25), 45)
+      p = Math.min(Math.max(p, 55), 75)
       setLeftPercent(p)
     }
     const stop = () => { isDragging.current = false }
@@ -61,18 +61,14 @@ export default function Home() {
     setSessions((s) => [{ id, title: 'Chat baru' }, ...s])
     setActiveId(id)
   }
-
   const handleSelect = (id: string) => setActiveId(id)
-
   const handleDelete = (id: string) => {
     setSessions((prev) => prev.filter((x) => x.id !== id))
     if (activeId === id) setActiveId('')
   }
-
   const handleRename = (id: string, title: string) => {
     setSessions((prev) => prev.map((x) => x.id === id ? { ...x, title } : x))
   }
-
   const goSettings = () => {
     setShowDotMenu(false)
     router.push('/settings')
@@ -86,7 +82,6 @@ export default function Home() {
     setMessages(history)
     setIsStreaming(true)
     setStreamingText('')
-
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('session') || '' : ''
       const res = await fetch('/api/ai/chat', {
@@ -125,137 +120,130 @@ export default function Home() {
   const hasMessages = messages.length > 0 || streamingText.length > 0
 
   return (
-    // LUAR: bg-ob-base-300 = #F5F5F5, p-2 gap-2 biar ujung gak mentok + 3D
-    <div className="flex w-full h-dvh bg-ob-base-300 text-ob-base-300 overflow-hidden p-2 gap-2">
+    // BALIK KE ASLI LOE: bg-ob-base-100, MENTOK, GAK ADA p-2, GAK ADA #F5F5F5
+    <div ref={containerRef} className="flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden">
 
-      {/* 1. NAVRAIL 5% - PATEN, GAK IKUT DIGESER - Desktop doang */}
-      <div className="hidden md:flex w-[5%] min-w-[64px] max-w-[72px] shrink-0 flex-col bg-ob-base-100 rounded-2xl overflow-hidden items-center py-3 gap-2">
-        <div className="size-10 rounded-xl bg-ob-base-300 flex items-center justify-center font-bold text-base">R</div>
-        {/* Tambahin icon NavRail loe di sini */}
-      </div>
-
-      {/* CONTAINER GESER - Isinya 35% + 60% */}
-      <div ref={containerRef} className="flex flex-1 min-w-0 h-full gap-2">
-
-        {/* 2. SIDEBAR 35% - BISA DIGESER 25% - 45% */}
-        {!collapsed && (
-          <div style={{ width: `${leftPercent}%` }} className="shrink-0 bg-ob-base-100 rounded-2xl overflow-hidden hidden md:block">
-            <Sidebar
-              sessions={sessions}
-              activeId={activeId}
-              onSelect={handleSelect}
-              onNewChat={handleNewChat}
-              onCollapse={() => setCollapsed(true)}
-              onOpenSettings={goSettings}
-              onDeleteSession={handleDelete}
-              onRenameSession={handleRename}
-            />
-          </div>
-        )}
-
-        {/* GARIS GESER */}
-        {!collapsed && (
-          <div
-            onMouseDown={() => { isDragging.current = true }}
-            className="hidden md:block w-[5px] shrink-0 cursor-col-resize bg-ob-base-300 hover:bg-ob-focus active:bg-ob-focus rounded-full"
+      {/* SIDEBAR BLOCK - 65% = 5% NavRail + 60% List */}
+      {/* KUNCINYA DI SINI: max-md:contents */}
+      {/* Di HP: wrapper-nya jadi transparan (contents), jadi BottomNav di dalem Sidebar tetep muncul */}
+      {/* Di Desktop: wrapper-nya jadi block dengan lebar 65%, bisa digeser */}
+      {!collapsed && (
+        <div style={{ width: `${leftPercent}%` }} className="max-md:contents md:block md:shrink-0 md:overflow-hidden">
+          <Sidebar
+            sessions={sessions}
+            activeId={activeId}
+            onSelect={handleSelect}
+            onNewChat={handleNewChat}
+            onCollapse={() => setCollapsed(true)}
+            onOpenSettings={goSettings}
+            onDeleteSession={handleDelete}
+            onRenameSession={handleRename}
           />
-        )}
+        </div>
+      )}
 
-        {/* 3. CHAT AREA 60% - NGALAH OTOMATIS */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0 relative bg-ob-base-100 rounded-2xl overflow-hidden">
-          {/* Topbar */}
-          <div className="flex flex-none items-center justify-between px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
-            <div className="text-lg font-bold">READTalk</div>
-            <div className="relative">
-              <button className="btn btn-ghost add-size-base square" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
-                {/* UDAH VERTICAL - titik ke bawah ⋮ bukan ke samping ... */}
-                <DotsThreeVertical size={28} weight="bold" />
-              </button>
-              {showDotMenu && (
+      {/* GARIS GESER - Cuma Desktop, mentok, gak pake rounded */}
+      {!collapsed && (
+        <div
+          onMouseDown={() => { isDragging.current = true }}
+          className="hidden md:block w-[4px] shrink-0 cursor-col-resize bg-ob-border hover:bg-ob-focus active:bg-ob-focus"
+        />
+      )}
+
+      {/* CHAT AREA - 35% - Ngalah otomatis */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
+        {/* Topbar */}
+        <div className="flex flex-none items-center justify-between px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
+          <div className="text-lg font-bold">READTalk</div>
+          <div className="relative">
+            <button className="btn btn-ghost add-size-base square" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
+              {/* UDAH VERTICAL ⋮ */}
+              <DotsThreeVertical size={28} weight="bold" />
+            </button>
+            {showDotMenu && (
+              <>
+                <div className="fixed inset-0 z-[99] bg-transparent" onClick={() => setShowDotMenu(false)} />
+                <div className="absolute right-0 top-[52px] z-[100] min-w-[180px] bg-ob-base-100 border border-ob-border rounded-xl shadow-lg p-1.5 flex flex-col">
+                  <button className="flex items-center gap-2 text-left px-3 py-2.5 rounded-lg cursor-pointer text-sm text-ob-base-300 hover:bg-ob-base-300" onClick={goSettings}>
+                    <GearSix size={18} /> Settings
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {activeId ? (
+          <>
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-6 flex flex-col gap-4" ref={scrollRef}>
+              {!hasMessages ? (
+                <div className="flex-1 flex items-center justify-center text-center">
+                  <h1 className="text-2xl font-bold m-0">Ada yang bisa saya bantu?</h1>
+                </div>
+              ) : (
                 <>
-                  <div className="fixed inset-0 z-[99] bg-transparent" onClick={() => setShowDotMenu(false)} />
-                  <div className="absolute right-0 top-[52px] z-[100] min-w-[180px] bg-ob-base-100 border border-ob-border rounded-xl shadow-lg p-1.5 flex flex-col">
-                    <button className="flex items-center gap-2 text-left px-3 py-2.5 rounded-lg cursor-pointer text-sm text-ob-base-300 hover:bg-ob-base-300" onClick={goSettings}>
-                      <GearSix size={18} /> Settings
-                    </button>
-                  </div>
+                  {messages.map((m, i) => (
+                    m.role === 'user' ? (
+                      <div key={i} className="self-end bg-ob-base-300 text-ob-base-300 px-4 py-3 rounded-2xl rounded-br-[4px] max-w-[85%] text-sm leading-[1.5]">{m.content}</div>
+                    ) : (
+                      <div key={i} className="self-start bg-transparent text-ob-base-300 max-w-[85%] text-sm leading-[1.6]">
+                        <div className="text-xs font-bold text-ob-base-100 mb-1">Anna Laura AI</div>
+                        <div>{m.content}</div>
+                      </div>
+                    )
+                  ))}
+                  {streamingText && (
+                    <div className="self-start bg-transparent text-ob-base-300 max-w-[85%] text-sm leading-[1.6]">
+                      <div className="text-xs font-bold text-ob-base-100 mb-1">Anna Laura AI</div>
+                      <div>{streamingText}<span className="opacity-50">▍</span></div>
+                    </div>
+                  )}
+                  {isStreaming && !streamingText && (
+                    <div className="self-start bg-transparent text-ob-base-300 max-w-[85%] text-sm leading-[1.6]"><div className="text-xs font-bold text-ob-base-100 mb-1">Anna Laura AI</div><div className="text-ob-base-100">Berpikir...</div></div>
+                  )}
                 </>
               )}
             </div>
-          </div>
 
-          {activeId ? (
-            <>
-              <div className="flex-1 min-h-0 overflow-y-auto px-5 py-6 flex flex-col gap-4" ref={scrollRef}>
-                {!hasMessages ? (
-                  <div className="flex-1 flex items-center justify-center text-center">
-                    <h1 className="text-2xl font-bold m-0">Ada yang bisa saya bantu?</h1>
-                  </div>
-                ) : (
-                  <>
-                    {messages.map((m, i) => (
-                      m.role === 'user' ? (
-                        <div key={i} className="self-end bg-ob-base-300 text-ob-base-300 px-4 py-3 rounded-2xl rounded-br-[4px] max-w-[85%] text-sm leading-[1.5]">{m.content}</div>
-                      ) : (
-                        <div key={i} className="self-start bg-transparent text-ob-base-300 max-w-[85%] text-sm leading-[1.6]">
-                          <div className="text-xs font-bold text-ob-base-100 mb-1">Anna Laura AI</div>
-                          <div>{m.content}</div>
-                        </div>
-                      )
-                    ))}
-                    {streamingText && (
-                      <div className="self-start bg-transparent text-ob-base-300 max-w-[85%] text-sm leading-[1.6]">
-                        <div className="text-xs font-bold text-ob-base-100 mb-1">Anna Laura AI</div>
-                        <div>{streamingText}<span className="opacity-50">▍</span></div>
-                      </div>
-                    )}
-                    {isStreaming && !streamingText && (
-                      <div className="self-start bg-transparent text-ob-base-300 max-w-[85%] text-sm leading-[1.6]"><div className="text-xs font-bold text-ob-base-100 mb-1">Anna Laura AI</div><div className="text-ob-base-100">Berpikir...</div></div>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {/* Composer */}
-              <div className="flex-none px-5 py-4 bg-ob-base-100 border-t border-ob-border">
-                <div className="bg-ob-base-200 border border-ob-border rounded-2xl p-3 flex flex-col gap-2">
-                  <textarea
-                    className="w-full bg-transparent border-0 outline-none text-ob-base-300 text-sm resize-none placeholder:text-ob-base-100"
-                    rows={2}
-                    placeholder="Enter a message"
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
-                  />
-                  <div className="flex items-center gap-2">
-                    <button className={deepThink ? 'btn btn-primary add-size-sm' : 'btn btn-secondary add-size-sm'} onClick={() => setDeepThink(!deepThink)}>
-                      <Atom size={14} /> DeepThink
+            {/* Composer */}
+            <div className="flex-none px-5 py-4 bg-ob-base-100 border-t border-ob-border">
+              <div className="bg-ob-base-200 border border-ob-border rounded-2xl p-3 flex flex-col gap-2">
+                <textarea
+                  className="w-full bg-transparent border-0 outline-none text-ob-base-300 text-sm resize-none placeholder:text-ob-base-100"
+                  rows={2}
+                  placeholder="Enter a message"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
+                />
+                <div className="flex items-center gap-2">
+                  <button className={deepThink ? 'btn btn-primary add-size-sm' : 'btn btn-secondary add-size-sm'} onClick={() => setDeepThink(!deepThink)}>
+                    <Atom size={14} /> DeepThink
+                  </button>
+                  <button className={searchEnabled ? 'btn btn-primary add-size-sm' : 'btn btn-secondary add-size-sm'} onClick={() => setSearchEnabled(!searchEnabled)}>
+                    <Globe size={14} /> Search
+                  </button>
+                  <div className="ml-auto flex gap-1">
+                    <button className="btn btn-ghost add-size-sm square"><Microphone size={16} /></button>
+                    <button className="btn btn-ghost add-size-sm square"><Paperclip size={16} /></button>
+                    <button className="btn btn-primary add-size-sm square rounded-full disabled:opacity-50 disabled:cursor-not-allowed" disabled={!canSend} onClick={handleSend}>
+                      <ArrowUp size={18} weight="bold" />
                     </button>
-                    <button className={searchEnabled ? 'btn btn-primary add-size-sm' : 'btn btn-secondary add-size-sm'} onClick={() => setSearchEnabled(!searchEnabled)}>
-                      <Globe size={14} /> Search
-                    </button>
-                    <div className="ml-auto flex gap-1">
-                      <button className="btn btn-ghost add-size-sm square"><Microphone size={16} /></button>
-                      <button className="btn btn-ghost add-size-sm square"><Paperclip size={16} /></button>
-                      <button className="btn btn-primary add-size-sm square rounded-full disabled:opacity-50 disabled:cursor-not-allowed" disabled={!canSend} onClick={handleSend}>
-                        <ArrowUp size={18} weight="bold" />
-                      </button>
-                    </div>
                   </div>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center text-center">
-              <div>
-                <div className="text-[22px] font-bold mb-2">Mulai chat baru</div>
-                <div className="text-sm text-ob-base-100 max-w-[420px] leading-[1.6]">
-                  Pencet tombol + di Sidebar. List-nya muncul di kiri, chat-nya masak di sini.
                 </div>
               </div>
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-center">
+            <div>
+              <div className="text-[22px] font-bold mb-2">Mulai chat baru</div>
+              <div className="text-sm text-ob-base-100 max-w-[420px] leading-[1.6]">
+                Pencet tombol + di Sidebar. List-nya muncul di kiri, chat-nya masak di sini.
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* FAB Mobile - brand gradient dipertahanin */}
