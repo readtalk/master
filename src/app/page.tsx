@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/Sidebar'
 import type { Session } from '@/components/Sidebar'
-import { DotsThreeVertical, Brain, GearSix, ArrowUp, Atom, Globe, Microphone, Paperclip } from '@phosphor-icons/react'
+import { DotsThreeVertical, Brain, GearSix, ArrowUp, ArrowLeft, Atom, Globe, Microphone, Paperclip } from '@phosphor-icons/react'
 
 type Message = { role: string; content: string }
 
@@ -116,50 +116,30 @@ export default function Home() {
 
   const canSend = inputValue.trim().length > 0 && !isStreaming
   const hasMessages = messages.length > 0 || streamingText.length > 0
+  const activeTitle = sessions.find((s) => s.id === activeId)?.title || 'READTalk'
 
   return (
-    <div ref={containerRef} className="flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden">
-
-      {/* Sidebar */}
+    // Same frame as Settings: Sidebar direct child, no wrapper
+    <div
+      ref={containerRef}
+      style={{ '--sidebar-w': `${leftPercent}%` } as React.CSSProperties}
+      className="flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden md:[&>*:first-child]:w-[var(--sidebar-w)] md:[&>*:first-child]:shrink-0 md:[&>*:first-child]:overflow-hidden"
+    >
+      {/* Sidebar - no wrapper, no new header, original border intact */}
       {!collapsed && (
-        <div
-          style={{ '--sidebar-w': `${leftPercent}%` } as React.CSSProperties}
-          className="shrink-0 max-md:w-auto md:w-[var(--sidebar-w)] md:overflow-hidden flex flex-col"
-        >
-          {/* Header - sidebar area, not chat area */}
-          <div className="flex flex-none items-center justify-between px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
-            <div className="text-lg font-bold">READTalk</div>
-            <div className="relative">
-              <button className="btn btn-ghost add-size-base square" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
-                <DotsThreeVertical size={28} weight="bold" />
-              </button>
-              {showDotMenu && (
-                <>
-                  <div className="fixed inset-0 z-[99] bg-transparent" onClick={() => setShowDotMenu(false)} />
-                  <div className="absolute right-0 top-[52px] z-[100] min-w-[180px] bg-ob-base-100 border border-ob-border rounded-xl shadow-lg p-1.5 flex flex-col">
-                    <button className="flex items-center gap-2 text-left px-3 py-2.5 rounded-lg cursor-pointer text-sm text-ob-base-300 hover:bg-ob-base-300" onClick={goSettings}>
-                      <GearSix size={18} /> Settings
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          <Sidebar
-            sessions={sessions}
-            activeId={activeId}
-            onSelect={handleSelect}
-            onNewChat={handleNewChat}
-            onCollapse={() => setCollapsed(true)}
-            onOpenSettings={goSettings}
-            onDeleteSession={handleDelete}
-            onRenameSession={handleRename}
-          />
-        </div>
+        <Sidebar
+          sessions={sessions}
+          activeId={activeId}
+          onSelect={handleSelect}
+          onNewChat={handleNewChat}
+          onCollapse={() => setCollapsed(true)}
+          onOpenSettings={goSettings}
+          onDeleteSession={handleDelete}
+          onRenameSession={handleRename}
+        />
       )}
 
-      {/* Resizer */}
+      {/* Resizer - between Sidebar and Chat, not inside Sidebar */}
       {!collapsed && (
         <div
           onMouseDown={() => { isDragging.current = true }}
@@ -167,8 +147,31 @@ export default function Home() {
         />
       )}
 
-      {/* Chat area - no header here */}
+      {/* Chat area - header here, same as Settings */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 relative bg-ob-base-100">
+        <div className="flex flex-none items-center gap-2 px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
+          {/* Mobile: Back replaces brand position */}
+          <button className="btn btn-ghost add-size-base square hidden max-md:flex shrink-0" aria-label="Back" onClick={() => setActiveId('')}>
+            <ArrowLeft size={22} weight="bold" />
+          </button>
+          <div className="flex-1 text-lg font-bold truncate">{activeTitle}</div>
+          <div className="relative">
+            <button className="btn btn-ghost add-size-base square" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
+              <DotsThreeVertical size={28} weight="bold" />
+            </button>
+            {showDotMenu && (
+              <>
+                <div className="fixed inset-0 z-[99] bg-transparent" onClick={() => setShowDotMenu(false)} />
+                <div className="absolute right-0 top-[52px] z-[100] min-w-[180px] bg-ob-base-100 border border-ob-border rounded-xl shadow-lg p-1.5 flex flex-col">
+                  <button className="flex items-center gap-2 text-left px-3 py-2.5 rounded-lg cursor-pointer text-sm text-ob-base-300 hover:bg-ob-base-300" onClick={goSettings}>
+                    <GearSix size={18} /> Settings
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
         {activeId ? (
           <>
             <div className="flex-1 min-h-0 overflow-y-auto px-5 py-6 flex flex-col gap-4" ref={scrollRef}>
@@ -201,7 +204,6 @@ export default function Home() {
               )}
             </div>
 
-            {/* Composer */}
             <div className="flex-none px-5 py-4 bg-ob-base-100 border-t border-ob-border">
               <div className="bg-ob-base-200 border border-ob-border rounded-2xl p-3 flex flex-col gap-2">
                 <textarea
