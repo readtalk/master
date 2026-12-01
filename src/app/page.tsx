@@ -130,7 +130,7 @@ export default function Home() {
       {/* === WILAYAH PAGE SIDEBAR === */}
       {!collapsed && (
         <div
-          className="flex shrink-0 overflow-hidden max-md:hidden"
+          className={`flex shrink-0 overflow-hidden ${activeId ? 'max-md:hidden' : 'max-md:w-full max-md:!w-full'}`}
           style={{ width: 'var(--sidebar-w)' }}
         >
           {/* Sidebar = cuma icons */}
@@ -182,7 +182,7 @@ export default function Home() {
       )}
 
       {/* === CHATROOM === */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
+      <div className={`flex-1 flex flex-col min-w-0 min-h-0 relative ${!activeId && !collapsed ? 'max-md:hidden' : ''}`}>
         <div className="flex flex-none items-center gap-2 px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
           <button className="btn btn-ghost add-size-base square hidden max-md:flex shrink-0" aria-label="Back" onClick={() => setActiveId('')}>
             <ArrowLeft size={22} weight="bold" />
