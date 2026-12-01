@@ -23,9 +23,7 @@ export default function Home() {
   const [searchEnabled, setSearchEnabled] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // === FORMULA GESER LOE - GAK GUE UBAH ===
-  // 5% NavRail/BottomNav udah di dalem Sidebar
-  // 35% Sidebar, 60% Chat
+  // Resizable: Sidebar 35% (25% - 45%), Chat 60%
   const [leftPercent, setLeftPercent] = useState(35)
   const containerRef = useRef<HTMLDivElement>(null)
   const isDragging = useRef(false)
@@ -120,17 +118,34 @@ export default function Home() {
   const hasMessages = messages.length > 0 || streamingText.length > 0
 
   return (
-    // BENERIN: MENTOK, bg-ob-base-100, GAK ADA #F5F5F5, GAK ADA p-2 / gap-2 / rounded
     <div ref={containerRef} className="flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden">
 
-      {/* SIDEBAR 35% - NavRail 5% + BottomNav udah di dalem sini, dari bahan dasar loe */}
-      {/* BENERIN: Gak pake hidden md:block lagi, biar BottomNav HP balik */}
-      {/* Di HP: w-auto, Sidebar bebas jadi BottomNav. Di Desktop: w-35% bisa digeser */}
+      {/* Sidebar */}
       {!collapsed && (
         <div
           style={{ '--sidebar-w': `${leftPercent}%` } as React.CSSProperties}
-          className="shrink-0 max-md:w-auto md:w-[var(--sidebar-w)] md:overflow-hidden"
+          className="shrink-0 max-md:w-auto md:w-[var(--sidebar-w)] md:overflow-hidden flex flex-col"
         >
+          {/* Header - sidebar area, not chat area */}
+          <div className="flex flex-none items-center justify-between px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
+            <div className="text-lg font-bold">READTalk</div>
+            <div className="relative">
+              <button className="btn btn-ghost add-size-base square" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
+                <DotsThreeVertical size={28} weight="bold" />
+              </button>
+              {showDotMenu && (
+                <>
+                  <div className="fixed inset-0 z-[99] bg-transparent" onClick={() => setShowDotMenu(false)} />
+                  <div className="absolute right-0 top-[52px] z-[100] min-w-[180px] bg-ob-base-100 border border-ob-border rounded-xl shadow-lg p-1.5 flex flex-col">
+                    <button className="flex items-center gap-2 text-left px-3 py-2.5 rounded-lg cursor-pointer text-sm text-ob-base-300 hover:bg-ob-base-300" onClick={goSettings}>
+                      <GearSix size={18} /> Settings
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
           <Sidebar
             sessions={sessions}
             activeId={activeId}
@@ -144,7 +159,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* GARIS GESER - 1 doang, tengah, mentok, gak pake rounded-full */}
+      {/* Resizer */}
       {!collapsed && (
         <div
           onMouseDown={() => { isDragging.current = true }}
@@ -152,28 +167,8 @@ export default function Home() {
         />
       )}
 
-      {/* CHAT AREA 60% - NGALAH OTOMATIS, mentok, gak pake rounded-2xl */}
+      {/* Chat area - no header here */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 relative bg-ob-base-100">
-        {/* Topbar - tetep kayak versi loe ini */}
-        <div className="flex flex-none items-center justify-between px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
-          <div className="text-lg font-bold">READTalk</div>
-          <div className="relative">
-            <button className="btn btn-ghost add-size-base square" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
-              <DotsThreeVertical size={28} weight="bold" />
-            </button>
-            {showDotMenu && (
-              <>
-                <div className="fixed inset-0 z-[99] bg-transparent" onClick={() => setShowDotMenu(false)} />
-                <div className="absolute right-0 top-[52px] z-[100] min-w-[180px] bg-ob-base-100 border border-ob-border rounded-xl shadow-lg p-1.5 flex flex-col">
-                  <button className="flex items-center gap-2 text-left px-3 py-2.5 rounded-lg cursor-pointer text-sm text-ob-base-300 hover:bg-ob-base-300" onClick={goSettings}>
-                    <GearSix size={18} /> Settings
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
         {activeId ? (
           <>
             <div className="flex-1 min-h-0 overflow-y-auto px-5 py-6 flex flex-col gap-4" ref={scrollRef}>
@@ -247,7 +242,7 @@ export default function Home() {
         )}
       </div>
 
-      {/* FAB Mobile - brand gradient dipertahanin */}
+      {/* FAB Mobile */}
       <button className="hidden max-md:flex items-center justify-center fixed right-4 bottom-20 z-[55] size-14 rounded-full cursor-pointer text-white bg-[radial-gradient(circle_at_30%_25%,#BFE9FF_0%,#00C6FF_28%,#4248C7_62%,#15166F_100%)] shadow-[0_8px_24px_rgba(0,198,255,0.45)]">
         <Brain size={28} weight="fill" />
       </button>
