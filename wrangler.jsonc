@@ -12,9 +12,12 @@
 		"binding": "ASSETS",
 		"directory": ".open-next/assets"
 	},
-    "pattern": "app.readtalk.web.id",
-      "zone_name": "readtalk.web.id"
-    },
+    	"routes": [
+		{
+			"pattern": "app.readtalk.web.id",
+			"zone_name": "readtalk.web.id"
+		}
+	],
 	"observability": {
 		"enabled": true
 	},
