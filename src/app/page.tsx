@@ -59,14 +59,18 @@ export default function Home() {
     setSessions((s) => [{ id, title: 'Chat baru' }, ...s])
     setActiveId(id)
   }
+
   const handleSelect = (id: string) => setActiveId(id)
+
   const handleDelete = (id: string) => {
     setSessions((prev) => prev.filter((x) => x.id !== id))
     if (activeId === id) setActiveId('')
   }
+
   const handleRename = (id: string, title: string) => {
     setSessions((prev) => prev.map((x) => x.id === id ? { ...x, title } : x))
   }
+
   const goSettings = () => {
     setShowDotMenu(false)
     router.push('/settings')
@@ -80,6 +84,7 @@ export default function Home() {
     setMessages(history)
     setIsStreaming(true)
     setStreamingText('')
+
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('session') || '' : ''
       const res = await fetch('/api/ai/chat', {
@@ -119,13 +124,11 @@ export default function Home() {
   const activeTitle = sessions.find((s) => s.id === activeId)?.title || 'READTalk'
 
   return (
-    // Same frame as Settings: Sidebar direct child, no wrapper
     <div
       ref={containerRef}
       style={{ '--sidebar-w': `${leftPercent}%` } as React.CSSProperties}
       className="flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden md:[&>*:first-child]:w-[var(--sidebar-w)] md:[&>*:first-child]:shrink-0 md:[&>*:first-child]:overflow-hidden"
     >
-      {/* Sidebar - no wrapper, no new header, original border intact */}
       {!collapsed && (
         <Sidebar
           sessions={sessions}
@@ -139,7 +142,7 @@ export default function Home() {
         />
       )}
 
-      {/* Resizer - between Sidebar and Chat, not inside Sidebar */}
+      {/* Resizer */}
       {!collapsed && (
         <div
           onMouseDown={() => { isDragging.current = true }}
@@ -147,14 +150,16 @@ export default function Home() {
         />
       )}
 
-      {/* Chat area - header here, same as Settings */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 relative bg-ob-base-100">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
+        {/* Header */}
         <div className="flex flex-none items-center gap-2 px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
           {/* Mobile: Back replaces brand position */}
           <button className="btn btn-ghost add-size-base square hidden max-md:flex shrink-0" aria-label="Back" onClick={() => setActiveId('')}>
             <ArrowLeft size={22} weight="bold" />
           </button>
-          <div className="flex-1 text-lg font-bold truncate">{activeTitle}</div>
+          {/* Desktop: brand, Mobile: active title */}
+          <div className="flex-1 text-lg font-bold truncate max-md:hidden">READTalk</div>
+          <div className="flex-1 text-lg font-bold truncate hidden max-md:block">{activeTitle}</div>
           <div className="relative">
             <button className="btn btn-ghost add-size-base square" aria-label="More" onClick={() => setShowDotMenu((v) => !v)}>
               <DotsThreeVertical size={28} weight="bold" />
@@ -204,6 +209,7 @@ export default function Home() {
               )}
             </div>
 
+            {/* Composer */}
             <div className="flex-none px-5 py-4 bg-ob-base-100 border-t border-ob-border">
               <div className="bg-ob-base-200 border border-ob-border rounded-2xl p-3 flex flex-col gap-2">
                 <textarea
@@ -244,7 +250,7 @@ export default function Home() {
         )}
       </div>
 
-      {/* FAB Mobile */}
+      {/* FAB */}
       <button className="hidden max-md:flex items-center justify-center fixed right-4 bottom-20 z-[55] size-14 rounded-full cursor-pointer text-white bg-[radial-gradient(circle_at_30%_25%,#BFE9FF_0%,#00C6FF_28%,#4248C7_62%,#15166F_100%)] shadow-[0_8px_24px_rgba(0,198,255,0.45)]">
         <Brain size={28} weight="fill" />
       </button>
