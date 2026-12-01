@@ -27,6 +27,16 @@ export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null)
   const isDragging = useRef(false)
 
+  // === FIX 2: deteksi smartphone beneran, bukan cuma CSS ===
+  const [isMobile, setIsMobile] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const update = () => setIsMobile(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
       if (!isDragging.current || !containerRef.current) return
@@ -184,9 +194,12 @@ export default function Home() {
       {/* === CHATROOM === */}
       <div className={`flex-1 flex flex-col min-w-0 min-h-0 relative ${!activeId && !collapsed ? 'max-md:hidden' : ''}`}>
         <div className="flex flex-none items-center gap-2 px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
-          <button className="btn btn-ghost add-size-base square hidden max-md:flex shrink-0" aria-label="Back" onClick={() => setActiveId('')}>
-            <ArrowLeft size={22} weight="bold" />
-          </button>
+          {/* === FIX 2: tombol kembali CUMA dirender di smartphone === */}
+          {isMobile && activeId && (
+            <button className="btn btn-ghost add-size-base square flex shrink-0" aria-label="Back" onClick={() => setActiveId('')}>
+              <ArrowLeft size={22} weight="bold" />
+            </button>
+          )}
           <div className="flex-1 text-lg font-bold truncate max-md:hidden">{activeTitle}</div>
           <div className="flex-1 text-lg font-bold truncate hidden max-md:block">{activeTitle}</div>
           <div className="relative">
@@ -278,9 +291,12 @@ export default function Home() {
         )}
       </div>
 
-      <button className="hidden max-md:flex items-center justify-center fixed right-4 bottom-20 z-[55] size-14 rounded-full cursor-pointer text-white bg-[radial-gradient(circle_at_30%_25%,#BFE9FF_0%,#00C6FF_28%,#4248C7_62%,#15166F_100%)] shadow-[0_8px_24px_rgba(0,198,255,0.45)]">
-        <Brain size={28} weight="fill" />
-      </button>
+      {/* === FIX 1: FAB cuma muncul di smartphone DAN kalo belum ngobrol === */}
+      {isMobile && !activeId && (
+        <button className="flex items-center justify-center fixed right-4 bottom-20 z-[55] size-14 rounded-full cursor-pointer text-white bg-[radial-gradient(circle_at_30%_25%,#BFE9FF_0%,#00C6FF_28%,#4248C7_62%,#15166F_100%)] shadow-[0_8px_24px_rgba(0,198,255,0.45)]">
+          <Brain size={28} weight="fill" />
+        </button>
+      )}
     </div>
   )
 }
