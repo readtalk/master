@@ -23,22 +23,39 @@ export default function Home() {
   const [searchEnabled, setSearchEnabled] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // === FORMULA GESER 60-35 + 5 ===
-  // Sidebar block = 65% (5% NavRail + 60% List) -> Chat = 35%
-  // Default 65%, bisa digeser 55% - 75%
+  // === FORMULA 60-35 + 5 ===
+  // 5% = NavRail / BottomNav (udah di dalem Sidebar, gak usah dibikin lagi)
+  // 60% = List Chat, 35% = Chat Area
+  // Jadi blok Sidebar = 65%, Chat = 35%
   const [leftPercent, setLeftPercent] = useState(65)
   const containerRef = useRef<HTMLDivElement>(null)
-  const isDragging = useRef(false)
+  const dragMode = useRef<'center' | 'right' | null>(null)
+  const dragStartX = useRef(0)
+  const dragStartLeft = useRef(65)
+
+  const startDrag = (mode: 'center' | 'right') => (e: React.MouseEvent) => {
+    dragMode.current = mode
+    dragStartX.current = e.clientX
+    dragStartLeft.current = leftPercent
+  }
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
-      if (!isDragging.current || !containerRef.current) return
+      if (!dragMode.current || !containerRef.current) return
       const rect = containerRef.current.getBoundingClientRect()
-      let p = ((e.clientX - rect.left) / rect.width) * 100
+      const delta = ((e.clientX - dragStartX.current) / rect.width) * 100
+      let p = dragStartLeft.current
+      if (dragMode.current === 'center') {
+        // Garis tengah: geser kanan = Sidebar membesar
+        p = dragStartLeft.current + delta
+      } else {
+        // Garis kanan: geser kanan = Chat membesar, Sidebar mengecil
+        p = dragStartLeft.current - delta
+      }
       p = Math.min(Math.max(p, 55), 75)
       setLeftPercent(p)
     }
-    const stop = () => { isDragging.current = false }
+    const stop = () => { dragMode.current = null }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', stop)
     return () => {
@@ -120,15 +137,17 @@ export default function Home() {
   const hasMessages = messages.length > 0 || streamingText.length > 0
 
   return (
-    // BALIK KE ASLI LOE: bg-ob-base-100, MENTOK, GAK ADA p-2, GAK ADA #F5F5F5
+    // TETEP KAYA ASLI LOE: bg-ob-base-100, MENTOK, GAK ADA #F5F5F5, GAK ADA p-2 / rounded
     <div ref={containerRef} className="flex w-full h-dvh bg-ob-base-100 text-ob-base-300 overflow-hidden">
 
-      {/* SIDEBAR BLOCK - 65% = 5% NavRail + 60% List */}
-      {/* KUNCINYA DI SINI: max-md:contents */}
-      {/* Di HP: wrapper-nya jadi transparan (contents), jadi BottomNav di dalem Sidebar tetep muncul */}
-      {/* Di Desktop: wrapper-nya jadi block dengan lebar 65%, bisa digeser */}
+      {/* SIDEBAR - SATU DOANG, GAK DIDUPLIKAT */}
+      {/* KUNCI BOTTOMNAV: width cuma berlaku di Desktop (md:w-[...]) */}
+      {/* Di HP: w-auto, jadi Sidebar bebas ngatur sendiri jadi BottomNav */}
       {!collapsed && (
-        <div style={{ width: `${leftPercent}%` }} className="max-md:contents md:block md:shrink-0 md:overflow-hidden">
+        <div
+          style={{ '--sidebar-w': `${leftPercent}%` } as React.CSSProperties}
+          className="shrink-0 max-md:w-auto md:w-[var(--sidebar-w)] md:overflow-hidden"
+        >
           <Sidebar
             sessions={sessions}
             activeId={activeId}
@@ -142,15 +161,15 @@ export default function Home() {
         </div>
       )}
 
-      {/* GARIS GESER - Cuma Desktop, mentok, gak pake rounded */}
+      {/* BATAS GESER TENGAH - antara Sidebar | Chat */}
       {!collapsed && (
         <div
-          onMouseDown={() => { isDragging.current = true }}
+          onMouseDown={startDrag('center')}
           className="hidden md:block w-[4px] shrink-0 cursor-col-resize bg-ob-border hover:bg-ob-focus active:bg-ob-focus"
         />
       )}
 
-      {/* CHAT AREA - 35% - Ngalah otomatis */}
+      {/* CHAT AREA - 35% */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
         {/* Topbar */}
         <div className="flex flex-none items-center justify-between px-4 py-3.5 pb-2.5 bg-ob-base-100 z-10 border-b border-ob-border max-md:px-3 max-md:py-3 max-md:pb-2 max-md:border-b-0">
@@ -245,6 +264,15 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      {/* BATAS GESER KANAN - ujung paling kanan */}
+      {/* Ini yang tadi kurang. Kecil doang, 4px, tapi bisa digeser */}
+      {!collapsed && (
+        <div
+          onMouseDown={startDrag('right')}
+          className="hidden md:block w-[4px] shrink-0 cursor-col-resize bg-ob-border hover:bg-ob-focus active:bg-ob-focus"
+        />
+      )}
 
       {/* FAB Mobile - brand gradient dipertahanin */}
       <button className="hidden max-md:flex items-center justify-center fixed right-4 bottom-20 z-[55] size-14 rounded-full cursor-pointer text-white bg-[radial-gradient(circle_at_30%_25%,#BFE9FF_0%,#00C6FF_28%,#4248C7_62%,#15166F_100%)] shadow-[0_8px_24px_rgba(0,198,255,0.45)]">
